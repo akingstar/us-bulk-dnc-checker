@@ -15,17 +15,24 @@
 <main>
   <section class="panel">
     <h2>1. Client and lead CSV</h2>
-    <label for="clientName">Client name for imported datasets</label>
-    <input id="clientName" type="text" maxlength="100" autocomplete="off" placeholder="Example: Client A">
-    <label for="clientFilter">Screen using saved client datasets</label>
-    <select id="clientFilter"></select>
-    <button id="deleteClient" type="button">Delete selected client and all its datasets</button>
+    <details class="advanced">
+      <summary>Client settings (optional)</summary>
+      <label for="clientName">Client name</label>
+      <input id="clientName" type="text" maxlength="100" autocomplete="off" placeholder="Default client">
+      <label for="clientFilter">Saved client</label>
+      <select id="clientFilter"></select>
+      <button id="deleteClient" type="button">Delete selected client and datasets</button>
+    </details>
+
+    <label class="upload-label" for="leads">Upload your customer / lead CSV file</label>
     <input id="leads" type="file" accept=".csv,text/csv">
-    <label for="phoneColumn">Lead phone column</label>
+    <label for="phoneColumn">Phone number column (auto-detected)</label>
     <select id="phoneColumn"><option value="">Auto detect</option></select>
 
     <h2>2. Authorized suppression data</h2>
     <p class="muted">Import lawfully obtained DNC or internal suppression CSV files for the client named above.</p>
+    <details class="advanced">
+      <summary>Source details (recommended for compliance records)</summary>
     <label for="sourceName">Dataset source / provider name</label>
     <input id="sourceName" type="text" placeholder="Example: Authorized registry export">
     <label for="sourceType">Dataset type</label>
@@ -46,10 +53,15 @@
     <label for="sourceNotes">Source notes (optional)</label>
     <input id="sourceNotes" type="text" placeholder="Authorization reference or notes; do not enter secrets">
     <input id="lists" type="file" accept=".csv,text/csv" multiple>
-    <div class="muted">Metadata applies to every CSV selected in this import. Re-import a dataset to update its metadata.</div>
-    <div id="listInfo" class="muted">No datasets imported in this session.</div>
+    </details>
+    <label class="upload-label" for="lists">Upload Federal / State / internal DNC CSV file(s)</label>
+    <input id="lists" type="file" accept=".csv,text/csv" multiple>
+    <div class="muted">Select the correct source type above before importing. Files are processed in this browser.</div>
+    <div id="listInfo" class="muted">No DNC datasets imported yet.</div>
     <div id="dbInfo" class="muted">Checking local database...</div>
     <div id="preflightInfo" class="warning" role="status" aria-live="polite">Checking screening readiness...</div>
+    <details class="advanced">
+      <summary>Saved datasets, backups and maintenance</summary>
     <label for="datasetToDelete">Saved dataset for selected client</label>
     <select id="datasetToDelete">
       <option value="">No saved datasets</option>
@@ -63,7 +75,8 @@
       <label class="file-label" for="importDatabase">Import database backup</label>
       <input id="importDatabase" type="file" accept=".json,application/json">
     </div>
-    <button id="run">Run local screening</button>
+    </details>
+    <button id="run">CHECK NUMBERS & CREATE CSV REPORTS</button>
     <div id="status" role="status">Waiting for files.</div>
     <progress id="progress" value="0" max="100" aria-label="Screening progress"></progress>
     <div id="progressText" class="muted">0%</div>

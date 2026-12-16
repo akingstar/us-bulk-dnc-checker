@@ -61,3 +61,39 @@ button:disabled {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+
+/* Part 23: simple upload-first screen */
+.advanced {
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px solid #536681;
+  border-radius: 10px;
+  background: #172338;
+}
+.advanced summary {
+  cursor: pointer;
+  color: #efbd43;
+  font-weight: 800;
+  padding: 4px;
+}
+.upload-label {
+  display: block;
+  margin: 18px 0 8px;
+  font-size: 17px;
+  font-weight: 800;
+  color: #fff;
+}
+input[type="file"] {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  margin: 8px 0 18px;
+  border: 1px dashed #efbd43;
+  border-radius: 10px;
+  background: #101827;
+}
+#run {
+  margin-top: 18px;
+  min-height: 54px;
+  font-size: 17px;
+}
