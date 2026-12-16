@@ -8,7 +8,12 @@ let database = loadDatabase();
 function loadDatabase() {
   try {
     const value = JSON.parse(localStorage.getItem(DB_KEY) || "{}");
-    return value && typeof value === "object" ? value : {};
+    const checked = DNCCore.validateDatabase(value);
+    if (!checked.valid) {
+      console.warn("Stored DNC database rejected:", checked.errors);
+      return {};
+    }
+    return checked.database;
   } catch {
     return {};
   }
@@ -177,7 +182,18 @@ $("clientFilter").addEventListener("change", () => {
 });
 
 $("exportDatabase").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(database, null, 2)], {
+  const checked = DNCCore.validateDatabase(database);
+  if (!checked.valid) {
+    $("status").textContent = "Database validation failed. Export cancelled.";
+    return;
+  }
+  const backup = {
+    format: "us-bulk-dnc-checker",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    database: checked.database
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], {
     type: "application/json"
   });
   const url = URL.createObjectURL(blob);
@@ -192,21 +208,29 @@ $("importDatabase").addEventListener("change", async e => {
   const file = e.target.files[0];
   if (!file) return;
   try {
+    if (file.size > 50 * 1024 * 1024)
+      throw new Error("Backup exceeds 50 MB limit");
+
     const imported = JSON.parse(await file.text());
-    if (!imported || typeof imported !== "object" || Array.isArray(imported))
-      throw new Error("Invalid database");
-    for (const [client, lists] of Object.entries(imported)) {
-      if (!Array.isArray(lists)) continue;
-      database[client] = lists.filter(item =>
-        item && typeof item.name === "string" &&
-        typeof item.column === "string" && Array.isArray(item.rows)
-      );
+    const checked = DNCCore.validateDatabase(imported);
+    if (!checked.valid)
+      throw new Error(checked.errors.join("; "));
+
+    // All-or-nothing restore: do not merge a partially valid backup.
+    const previous = database;
+    database = checked.database;
+    if (!saveDatabase()) {
+      database = previous;
+      throw new Error("Browser storage could not save the restored database");
     }
-    saveDatabase();
+
     refreshClients();
-    $("status").textContent = "Local database backup imported.";
-  } catch {
-    $("status").textContent = "Invalid database backup file.";
+    listData = database[$("clientFilter").value] || [];
+    $("status").textContent =
+      `Backup restored: ${Object.keys(database).length} client(s).`;
+  } catch (error) {
+    $("status").textContent =
+      `Backup rejected: ${error.message || "invalid backup file"}. Existing data was preserved.`;
   }
   e.target.value = "";
 });

@@ -183,9 +183,121 @@
     return output;
   }
 
+
+  // Strict validation for local database backups and client isolation.
+  function validateDatabase(input) {
+    const errors = [];
+    const forbidden = new Set(["__proto__", "prototype", "constructor"]);
+    const plain = value => value !== null &&
+      typeof value === "object" && !Array.isArray(value) &&
+      (Object.getPrototypeOf(value) === Object.prototype ||
+       Object.getPrototypeOf(value) === null);
+
+    let source = input;
+    if (plain(input) && input.format === "us-bulk-dnc-checker") {
+      if (input.version !== 1 || !plain(input.database))
+        return { valid: false, errors: ["Unsupported backup format/version"], database: {} };
+      source = input.database;
+    }
+
+    if (!plain(source))
+      return { valid: false, errors: ["Database must be a plain object"], database: {} };
+
+    const clients = Object.keys(source);
+    if (clients.length > 500)
+      errors.push("Database exceeds 500 clients");
+
+    const clean = Object.create(null);
+    for (const client of clients) {
+      if (forbidden.has(client) || !client.trim() ||
+          client.length > 100 || client !== client.trim()) {
+        errors.push("Invalid client key");
+        continue;
+      }
+
+      const datasets = source[client];
+      if (!Array.isArray(datasets) || datasets.length > 500) {
+        errors.push(`Invalid dataset collection for ${client}`);
+        continue;
+      }
+
+      clean[client] = [];
+      for (let i = 0; i < datasets.length; i++) {
+        const item = datasets[i];
+        if (!plain(item)) {
+          errors.push(`${client}: dataset ${i + 1} is not an object`);
+          continue;
+        }
+
+        if (typeof item.name !== "string" || !item.name.trim() ||
+            item.name.length > 255 ||
+            typeof item.column !== "string" || !item.column.trim() ||
+            item.column.length > 128 || !Array.isArray(item.rows) ||
+            item.rows.length > 1000000) {
+          errors.push(`${client}: invalid dataset metadata at item ${i + 1}`);
+          continue;
+        }
+
+        if (item.metadata !== undefined && !plain(item.metadata)) {
+          errors.push(`${client}: invalid provenance metadata`);
+          continue;
+        }
+
+        let badRows = false;
+        for (const row of item.rows) {
+          if (!plain(row)) { badRows = true; break; }
+          const keys = Object.keys(row);
+          if (keys.length > 500 || keys.some(k => forbidden.has(k)) ||
+              keys.some(k => !["string", "number", "boolean"].includes(typeof row[k]))) {
+            badRows = true;
+            break;
+          }
+        }
+        if (badRows) {
+          errors.push(`${client}: invalid row data in ${item.name}`);
+          continue;
+        }
+
+        const metadata = item.metadata || {};
+        const safeMetadata = {};
+        for (const key of ["sourceName", "sourceType", "jurisdiction",
+                           "effectiveDate", "reviewBy", "notes"]) {
+          const value = metadata[key];
+          if (value !== undefined && typeof value !== "string") {
+            badRows = true;
+            break;
+          }
+          if (value !== undefined)
+            safeMetadata[key] = value.slice(0, 1000);
+        }
+        if (badRows) {
+          errors.push(`${client}: invalid provenance fields in ${item.name}`);
+          continue;
+        }
+
+        // The owning client key is authoritative; never trust an imported
+        // item's client field to select another client's screening data.
+        clean[client].push({
+          name: item.name,
+          client,
+          column: item.column,
+          rows: item.rows,
+          metadata: safeMetadata
+        });
+      }
+    }
+
+    return {
+      valid: errors.length === 0,
+      errors,
+      database: errors.length === 0 ? clean : {}
+    };
+  }
+
   const api = {
     normalizePhone, parseCSV, findPhoneColumn,
-    scrub, scrubAsync, makeIndexes, safeCSVValue, datasetFreshness
+    scrub, scrubAsync, makeIndexes, safeCSVValue, datasetFreshness,
+    validateDatabase
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.DNCCore = api;

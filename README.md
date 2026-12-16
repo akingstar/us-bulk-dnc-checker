@@ -43,3 +43,13 @@ node tests/test.js
 - Review-by is an internal reminder only. It is not an official registry expiry date, proof of current coverage, or legal clearance.
 - Re-import a dataset to update its metadata. Existing older datasets without metadata are treated as incomplete.
 - Audit JSON records dataset metadata and its freshness status. Avoid entering confidential credentials or secrets in notes.
+
+
+## Part 05 database integrity
+
+- Database backups are validated before restore; invalid backups are rejected as a whole.
+- New exports include a format and version marker. Older raw database backups remain supported.
+- Restored datasets are assigned to the client folder that contains them; imported client labels cannot redirect screening data.
+- Unsafe keys, malformed datasets, invalid rows, and excessive database sizes are rejected.
+- Restore is all-or-nothing. A rejected backup does not replace the existing local database.
+- Browser storage remains local to this device/browser. Keep exported backups secure.

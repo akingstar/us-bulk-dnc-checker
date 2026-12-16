@@ -140,6 +140,34 @@ async function main() {
     50000
   );
 
+  // Database backup validation and client isolation.
+  const validDb = {
+    "Client A": [{
+      name: "A list", client: "Client B", column: "phone",
+      rows: [{ phone: "2025550100" }],
+      metadata: { sourceName: "Test source", sourceType: "INTERNAL_DNC" }
+    }]
+  };
+  const validated = C.validateDatabase(validDb);
+  assert.equal(validated.valid, true);
+  assert.equal(validated.database["Client A"][0].client, "Client A");
+  assert.equal(C.validateDatabase({ "": [] }).valid, false);
+  assert.equal(C.validateDatabase({ "Client A": "not-an-array" }).valid, false);
+  assert.equal(C.validateDatabase({
+    "Client A": [{ name: "Bad", column: "phone", rows: "not-array" }]
+  }).valid, false);
+  assert.equal(C.validateDatabase({
+    format: "us-bulk-dnc-checker", version: 99, database: {}
+  }).valid, false);
+  const wrapped = C.validateDatabase({
+    format: "us-bulk-dnc-checker", version: 1, database: validDb
+  });
+  assert.equal(wrapped.valid, true);
+  assert.equal(C.validateDatabase(JSON.parse('{"__proto__":[]}')).valid, false);
+
+  console.log("PASS: database backup schema and version validation");
+  console.log("PASS: client ownership enforced during restore");
+  console.log("PASS: malformed and unsafe database backups rejected");
   console.log("PASS: CSV spreadsheet formula-injection protection");
   console.log("PASS: dataset provenance freshness states");
   console.log("PASS: incomplete dataset freshness requires review");
