@@ -65,6 +65,26 @@ async function main() {
       { name: "List 1", column: "phone", rows: [{ phone: "2025550102" }] }
     ]
   };
+  const wholeClientDb = {
+    "Client A": [
+      { name: "A1", column: "phone", rows: [{ phone: "2025550100" }] },
+      { name: "A2", column: "phone", rows: [{ phone: "2025550101" }] }
+    ],
+    "Client B": [
+      { name: "B1", column: "phone", rows: [{ phone: "2025550102" }] }
+    ]
+  };
+  const wholeClientRemoved = C.removeClient(wholeClientDb, "Client A");
+  assert.equal(wholeClientRemoved.valid, true);
+  assert.equal(wholeClientRemoved.removed, true);
+  assert.equal(wholeClientRemoved.removedDatasets, 2);
+  assert.equal(Object.hasOwn(wholeClientRemoved.database, "Client A"), false);
+  assert.equal(wholeClientRemoved.database["Client B"][0].name, "B1");
+  assert.equal(wholeClientDb["Client A"].length, 2);
+  assert.equal(C.removeClient(wholeClientDb, "Missing").removed, false);
+  assert.equal(C.removeClient(wholeClientDb, "Default").valid, false);
+  assert.equal(C.removeClient(wholeClientDb, "__proto__").valid, false);
+
   const deleted = C.removeClientDataset(deleteDb, "Client A", "List 1");
   assert.equal(deleted.valid, true);
   assert.equal(deleted.removed, true);
@@ -375,6 +395,7 @@ async function main() {
   console.log("PASS: client-name validation and reserved-key rejection");
   console.log("PASS: atomic dataset upsert, rollback safety and client isolation");
   console.log("PASS: dataset deletion is client-scoped and non-mutating");
+  console.log("PASS: whole-client deletion preserves other clients and protects Default");
   console.log("PASS: client-only backup excludes other clients and restores safely");
   console.log("PASS: client-only restore preserves unrelated clients and validates ownership");
   console.log("PASS: phone normalization");

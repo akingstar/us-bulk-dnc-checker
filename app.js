@@ -229,6 +229,52 @@ function downloadCSV(name, rows, originalHeaders = []) {
   $("downloads").appendChild(a);
 }
 
+$("deleteClient").addEventListener("click", () => {
+  const client = $("clientFilter").value;
+
+  if (client === "Default") {
+    $("listInfo").textContent = "The Default client cannot be deleted.";
+    return;
+  }
+
+  const count = (database[client] || []).length;
+  if (!count) {
+    $("listInfo").textContent = "This client has no saved datasets.";
+    return;
+  }
+
+  if (!confirm(
+    `Permanently delete client "${client}" and all ${count} saved dataset(s)? ` +
+    "Export a client backup first if you may need this data later."
+  )) return;
+
+  const previous = database;
+  const result = DNCCore.removeClient(database, client);
+
+  if (!result.valid || !result.removed) {
+    $("listInfo").textContent =
+      result.errors?.join("; ") || "Client was not found; nothing was deleted.";
+    return;
+  }
+
+  database = result.database;
+  if (!saveDatabase()) {
+    database = previous;
+    $("listInfo").textContent =
+      "Storage save failed. Client deletion was rolled back.";
+    return;
+  }
+
+  refreshClients();
+  $("clientFilter").value = "Default";
+  listData = database.Default || [];
+  refreshDatasetOptions();
+  $("deleteClient").disabled = false;
+  $("listInfo").textContent =
+    `Deleted client "${client}" and ${result.removedDatasets} dataset(s). ` +
+    "Other clients were preserved.";
+});
+
 $("clientFilter").addEventListener("change", () => {
   listData = database[$("clientFilter").value] || [];
   refreshDatasetOptions();

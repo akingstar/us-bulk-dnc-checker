@@ -422,6 +422,45 @@
     };
   }
 
+  // Remove all datasets belonging to one client without mutating input.
+  function removeClient(database, clientName) {
+    const checkedName = validateClientName(clientName);
+    if (!checkedName.valid)
+      return { valid: false, removed: false, errors: [checkedName.error], database: {} };
+
+    if (checkedName.name === "Default")
+      return {
+        valid: false, removed: false,
+        errors: ["The Default client cannot be deleted"],
+        database: {}
+      };
+
+    const checked = validateDatabase(database);
+    if (!checked.valid)
+      return { valid: false, removed: false, errors: checked.errors, database: {} };
+
+    if (!Object.hasOwn(checked.database, checkedName.name))
+      return { valid: true, removed: false, errors: [], database: checked.database };
+
+    const candidate = Object.create(null);
+    for (const key of Object.keys(checked.database)) {
+      if (key !== checkedName.name)
+        candidate[key] = checked.database[key].slice();
+    }
+
+    const result = validateDatabase(candidate);
+    if (!result.valid)
+      return { valid: false, removed: false, errors: result.errors, database: {} };
+
+    return {
+      valid: true,
+      removed: true,
+      errors: [],
+      removedDatasets: checked.database[checkedName.name].length,
+      database: result.database
+    };
+  }
+
   function createOutput() {
     return { match: [], noMatch: [], review: [], duplicates: [], fullReport: [] };
   }
@@ -612,7 +651,7 @@
   }
 
   const api = {
-    normalizePhone, validateClientName, upsertClientDatasets, removeClientDataset, exportClientDatabase, restoreClientDatabase, parseCSV, findPhoneColumn,
+    normalizePhone, validateClientName, upsertClientDatasets, removeClient, removeClientDataset, exportClientDatabase, restoreClientDatabase, parseCSV, findPhoneColumn,
     scrub, scrubAsync, makeIndexes, safeCSVValue, datasetFreshness,
     validateDatabase, inspectDataset
   };

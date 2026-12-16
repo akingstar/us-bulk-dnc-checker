@@ -115,3 +115,12 @@ node tests/test.js
 - Invalid, unsupported, empty, or multi-client backups are rejected.
 - If browser storage cannot save the restore, the previous in-memory database is preserved.
 - Restore runs locally in the browser. Backup files contain suppression phone data and must be kept secure.
+
+## Part 14 whole-client deletion
+
+- A selected non-Default client and all of its saved suppression datasets can be deleted together.
+- Deletion requires explicit browser confirmation and reports the number of removed datasets.
+- The built-in Default client is protected from whole-client deletion.
+- Other clients are preserved, and the operation builds a validated candidate database without mutating the original.
+- If browser storage cannot save the deletion, the previous in-memory database is restored.
+- Export a client-only backup before deletion if the data may be needed later. Previously downloaded backup files are not erased.
