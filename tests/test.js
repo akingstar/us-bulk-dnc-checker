@@ -595,6 +595,15 @@ async function main() {
   assert.match(appText, /"CALL_PERMISSION_STATUS"/);
   assert.match(appText, /"CHECK_STATUS"/);
 
+
+  const html = fs.readFileSync("index.html", "utf8");
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(html, /No match in loaded lists/);
+  assert.match(html, /CALL_PERMISSION_STATUS=NOT_ESTABLISHED_BY_DNC_CHECKER/);
+  assert.match(html, /does not determine consent, legal eligibility, or permission to call/);
+  assert.match(app, /No-match means no match in loaded lists; it is not call clearance/);
+
+  console.log("PASS: results UI explicitly distinguishes no-match from call clearance");
   console.log("PASS: every exported screening classification explicitly denies call clearance");
   console.log("PASS: preflight panel renders actual line breaks");
   console.log("PASS: screening preflight flags missing and stale datasets without granting clearance");

@@ -676,7 +676,7 @@ $("run").addEventListener("click", async () => {
     $("status").textContent =
       `Completed ${result.fullReport.length.toLocaleString()} rows in ${elapsed} ms. ` +
       `${result.duplicates.length} duplicates. Client: ${client}. ` +
-      "Check dataset coverage before calling. " +
+      "No-match means no match in loaded lists; it is not call clearance. " +
       (historySaved ? "Audit history saved locally." :
         "Audit history could not be saved; download the audit report.");
   } catch {

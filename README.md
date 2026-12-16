@@ -161,3 +161,9 @@ node tests/test.js
 - Every screening result row carries `CALL_PERMISSION_STATUS=NOT_ESTABLISHED_BY_DNC_CHECKER`.
 - CSV exports include `CHECK_STATUS`, `NORMALIZED_PHONE`, `MATCHED_LISTS`, and `CALL_PERMISSION_STATUS` columns.
 - A match or no-match result is only a local dataset comparison. Neither result establishes consent, legal eligibility, or permission to call.
+
+## Part 21 result interpretation labels
+
+- The Results panel labels the outcome `No match in loaded lists`, not simply `No match`.
+- The Results panel explains that exported permission status is `NOT_ESTABLISHED_BY_DNC_CHECKER`.
+- Completion messages repeat that a no-match outcome is not call clearance.
