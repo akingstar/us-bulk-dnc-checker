@@ -293,6 +293,32 @@ $("exportDatabase").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
+$("exportClientDatabase").addEventListener("click", () => {
+  const client = $("clientFilter").value;
+  const result = DNCCore.exportClientDatabase(database, client);
+
+  if (!result.valid) {
+    $("status").textContent =
+      `Client backup not created: ${result.errors.join("; ")}`;
+    return;
+  }
+
+  const safeClient = client.replace(/[^a-z0-9_-]+/gi, "_");
+  const blob = new Blob([JSON.stringify(result.backup, null, 2)], {
+    type: "application/json"
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${safeClient}_DNC_DATABASE_BACKUP.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  $("status").textContent =
+    `Client-only backup created for "${client}" ` +
+    `(${database[client].length} dataset(s)). Keep this file secure.`;
+});
+
 $("importDatabase").addEventListener("change", async e => {
   const file = e.target.files[0];
   if (!file) return;

@@ -288,6 +288,44 @@
     return { valid: true, errors: [], database: checked.database };
   }
 
+  // Create a versioned backup containing exactly one selected client.
+  function exportClientDatabase(database, clientName, exportedAt = new Date().toISOString()) {
+    const clientCheck = validateClientName(clientName);
+    if (!clientCheck.valid)
+      return { valid: false, errors: [clientCheck.error], backup: null };
+
+    if (typeof exportedAt !== "string" || !exportedAt.trim())
+      return { valid: false, errors: ["Invalid export timestamp"], backup: null };
+
+    const checked = validateDatabase(database);
+    if (!checked.valid)
+      return { valid: false, errors: checked.errors, backup: null };
+
+    const client = clientCheck.name;
+    if (!Object.hasOwn(checked.database, client) ||
+        !checked.database[client].length) {
+      return {
+        valid: false,
+        errors: ["Selected client has no saved datasets"],
+        backup: null
+      };
+    }
+
+    const scoped = Object.create(null);
+    scoped[client] = checked.database[client].slice();
+
+    return {
+      valid: true,
+      errors: [],
+      backup: {
+        format: "us-bulk-dnc-checker",
+        version: 1,
+        exportedAt,
+        database: scoped
+      }
+    };
+  }
+
   // Return a new database with one exact dataset removed from one client.
   function removeClientDataset(database, clientName, datasetName) {
     const clientCheck = validateClientName(clientName);
@@ -512,7 +550,7 @@
   }
 
   const api = {
-    normalizePhone, validateClientName, upsertClientDatasets, removeClientDataset, parseCSV, findPhoneColumn,
+    normalizePhone, validateClientName, upsertClientDatasets, removeClientDataset, exportClientDatabase, parseCSV, findPhoneColumn,
     scrub, scrubAsync, makeIndexes, safeCSVValue, datasetFreshness,
     validateDatabase, inspectDataset
   };

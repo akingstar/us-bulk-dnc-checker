@@ -98,3 +98,11 @@ node tests/test.js
 - Removing the final dataset removes that client's empty collection.
 - If browser storage cannot save the deletion, the previous in-memory database is restored.
 - Deletion does not erase exported backups or copies previously downloaded from the browser.
+
+## Part 12 client-only backups
+
+- Export a versioned JSON backup for only the currently selected client.
+- The export is validated before download and excludes every other client's datasets.
+- Client-only backups use the same versioned format supported by the normal restore flow.
+- Keep backup files secure: they contain the selected client's suppression phone data.
+- Importing a client-only backup uses the existing all-or-nothing restore behavior; it does not merge automatically.

@@ -77,6 +77,31 @@ async function main() {
   assert.equal(C.removeClientDataset(deleteDb, "Client A", "Missing").removed, false);
   assert.equal(C.removeClientDataset(deleteDb, "__proto__", "List 1").valid, false);
 
+  const clientBackup = C.exportClientDatabase(
+    deleteDb, "Client A", "2026-12-16T00:00:00.000Z"
+  );
+  assert.equal(clientBackup.valid, true);
+  assert.deepEqual(Object.keys(clientBackup.backup.database), ["Client A"]);
+  assert.equal(clientBackup.backup.database["Client A"].length, 2);
+  assert.equal(clientBackup.backup.database["Client A"][0].client, "Client A");
+  assert.equal(
+    C.validateDatabase(clientBackup.backup).valid,
+    true
+  );
+  assert.equal(
+    C.exportClientDatabase(deleteDb, "Missing Client").valid,
+    false
+  );
+  assert.equal(
+    C.exportClientDatabase(deleteDb, "__proto__").valid,
+    false
+  );
+  assert.equal(
+    C.exportClientDatabase(deleteDb, "Client A", "").valid,
+    false
+  );
+  assert.equal(Object.keys(deleteDb).length, 2);
+
   assert.equal(C.safeCSVValue("normal text"), "normal text");
   assert.equal(C.safeCSVValue("=1+1"), "'=1+1");
   assert.equal(C.safeCSVValue("  @SUM(A1:A2)"), "'  @SUM(A1:A2)");
@@ -297,6 +322,7 @@ async function main() {
   console.log("PASS: client-name validation and reserved-key rejection");
   console.log("PASS: atomic dataset upsert, rollback safety and client isolation");
   console.log("PASS: dataset deletion is client-scoped and non-mutating");
+  console.log("PASS: client-only backup excludes other clients and restores safely");
   console.log("PASS: phone normalization");
   console.log("PASS: quoted CSV parsing");
   console.log("PASS: strict CSV quotes, multiline fields and row widths");
