@@ -48,15 +48,30 @@ $("lists").addEventListener("change", async e => {
   }
 });
 
-function downloadCSV(name, rows) {
-  if (!rows.length) return;
-  const headers = [...new Set(rows.flatMap(r => Object.keys(r)))];
-  const quote = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const content = [headers.map(quote).join(","),
-    ...rows.map(r => headers.map(h => quote(r[h])).join(","))].join("\r\n");
-  const url = URL.createObjectURL(new Blob([content], { type: "text/csv" }));
+function downloadCSV(name, rows, originalHeaders = []) {
+  const extra = [
+    "NORMALIZED_PHONE", "CHECK_STATUS", "MATCHED_LISTS"
+  ];
+  const headers = [...new Set([
+    ...originalHeaders,
+    ...rows.flatMap(r => Object.keys(r)),
+    ...extra.filter(h => rows.some(r => Object.hasOwn(r, h)))
+  ])];
+
+  const quote = value =>
+    `"${String(value ?? "").replace(/"/g, '""')}"`;
+  const content = [
+    headers.map(quote).join(","),
+    ...rows.map(row => headers.map(h => quote(row[h])).join(","))
+  ].join("\r\n");
+
+  const url = URL.createObjectURL(
+    new Blob(["\uFEFF", content], { type: "text/csv;charset=utf-8" })
+  );
   const a = document.createElement("a");
-  a.href = url; a.download = name; a.className = "download";
+  a.href = url;
+  a.download = name;
+  a.className = "download";
   a.textContent = `Download ${name} (${rows.length})`;
   $("downloads").appendChild(a);
 }
@@ -67,21 +82,36 @@ $("run").addEventListener("click", () => {
     $("status").textContent = "Upload a valid lead CSV first.";
     return;
   }
+
   const column = $("phoneColumn").value;
   if (!column) {
     $("status").textContent = "Select the phone number column.";
     return;
   }
+
   const lists = {};
-  listData.forEach((d, i) => lists[d.name + "_" + i] = d);
+  listData.forEach((data, i) => {
+    lists[`${data.name}_${i}`] = data;
+  });
+
+  $("status").textContent = "Screening...";
+  const started = performance.now();
   const result = DNCCore.scrub(leadData.records, column, lists);
+  const elapsed = Math.round(performance.now() - started);
+
   $("total").textContent = leadData.records.length;
   $("matched").textContent = result.match.length;
   $("nomatch").textContent = result.noMatch.length;
   $("review").textContent = result.review.length;
-  downloadCSV("MATCH.csv", result.match);
-  downloadCSV("NO_MATCH_IN_LOADED_LISTS.csv", result.noMatch);
-  downloadCSV("REVIEW_REQUIRED.csv", result.review);
-  downloadCSV("DUPLICATES.csv", result.duplicates);
-  $("status").textContent = "Screening completed locally. Review dataset coverage before any calling decision.";
+
+  const headers = leadData.headers;
+  downloadCSV("DNC_MATCH.csv", result.match, headers);
+  downloadCSV("NO_MATCH_IN_LOADED_LISTS.csv", result.noMatch, headers);
+  downloadCSV("REVIEW_REQUIRED.csv", result.review, headers);
+  downloadCSV("DUPLICATES.csv", result.duplicates, headers);
+  downloadCSV("FULL_REPORT.csv", result.fullReport, headers);
+
+  $("status").textContent =
+    `Screening completed: ${result.fullReport.length} rows in ${elapsed} ms. ` +
+    `${result.duplicates.length} duplicates. Review dataset coverage before calling.`;
 });
