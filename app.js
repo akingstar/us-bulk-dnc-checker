@@ -1,13 +1,65 @@
 "use strict";
 const $ = id => document.getElementById(id);
+const DB_KEY = "usBulkDncChecker.clients.v2";
 let leadData = null;
 let listData = [];
+let database = loadDatabase();
+
+function loadDatabase() {
+  try {
+    const value = JSON.parse(localStorage.getItem(DB_KEY) || "{}");
+    return value && typeof value === "object" ? value : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveDatabase() {
+  try {
+    localStorage.setItem(DB_KEY, JSON.stringify(database));
+    $("dbInfo").textContent = "Local database saved in this browser.";
+    return true;
+  } catch {
+    $("dbInfo").textContent =
+      "Browser storage limit reached. Export your suppression CSV files for backup.";
+    return false;
+  }
+}
+
+function clientName() {
+  return $("clientName").value.trim() || "Default";
+}
+
+function refreshClients() {
+  const select = $("clientFilter");
+  const current = select.value;
+  const names = [...new Set(["Default", ...Object.keys(database)])].sort();
+  select.innerHTML = "";
+  names.forEach(name => {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    select.appendChild(option);
+  });
+  if (names.includes(current)) select.value = current;
+  refreshDatabaseInfo();
+}
+
+function refreshDatabaseInfo() {
+  const count = Object.values(database).reduce((sum, lists) =>
+    sum + (Array.isArray(lists) ? lists.length : 0), 0);
+  $("dbInfo").textContent =
+    `${count} saved suppression dataset(s) across ${Object.keys(database).length} client(s).`;
+}
 
 function readFile(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(DNCCore.parseCSV(reader.result));
-    reader.onerror = reject;
+    reader.onload = () => {
+      try { resolve(DNCCore.parseCSV(reader.result)); }
+      catch (error) { reject(error); }
+    };
+    reader.onerror = () => reject(reader.error);
     reader.readAsText(file);
   });
 }
@@ -16,6 +68,7 @@ $("leads").addEventListener("change", async e => {
   leadData = null;
   const file = e.target.files[0];
   if (!file) return;
+  $("status").textContent = "Reading lead CSV...";
   try {
     leadData = await readFile(file);
     const select = $("phoneColumn");
@@ -26,9 +79,10 @@ $("leads").addEventListener("change", async e => {
       option.textContent = h;
       select.appendChild(option);
     });
-    const detected = DNCCore.findPhoneColumn(leadData.headers);
+    const detected = DNCCore.findPhoneColumn(leadData.headers, leadData.records);
     if (detected) select.value = detected;
-    $("status").textContent = `${leadData.records.length} lead rows loaded.`;
+    $("status").textContent =
+      `${leadData.records.length.toLocaleString()} lead rows loaded.`;
   } catch {
     $("status").textContent = "Could not read lead CSV.";
   }
@@ -36,30 +90,44 @@ $("leads").addEventListener("change", async e => {
 
 $("lists").addEventListener("change", async e => {
   listData = [];
+  const client = clientName();
+  $("listInfo").textContent = "Importing suppression datasets...";
   try {
     for (const file of e.target.files) {
       const data = await readFile(file);
-      const column = DNCCore.findPhoneColumn(data.headers);
-      if (column) listData.push({ name: file.name, rows: data.records, column });
+      const column = DNCCore.findPhoneColumn(data.headers, data.records);
+      if (column) listData.push({
+        name: file.name, client, rows: data.records, column
+      });
     }
-    $("listInfo").textContent = `${listData.length} usable suppression datasets loaded.`;
+
+    if (!database[client]) database[client] = [];
+    const existing = new Set(database[client].map(x => x.name));
+    for (const item of listData) {
+      if (existing.has(item.name)) {
+        const index = database[client].findIndex(x => x.name === item.name);
+        database[client][index] = item;
+      } else database[client].push(item);
+    }
+
+    saveDatabase();
+    refreshClients();
+    $("clientFilter").value = client;
+    $("listInfo").textContent =
+      `${listData.length} dataset(s) imported for client "${client}".`;
   } catch {
     $("listInfo").textContent = "A suppression CSV could not be read.";
   }
 });
 
 function downloadCSV(name, rows, originalHeaders = []) {
-  const extra = [
-    "NORMALIZED_PHONE", "CHECK_STATUS", "MATCHED_LISTS"
-  ];
+  const extra = ["NORMALIZED_PHONE", "CHECK_STATUS", "MATCHED_LISTS"];
   const headers = [...new Set([
     ...originalHeaders,
     ...rows.flatMap(r => Object.keys(r)),
     ...extra.filter(h => rows.some(r => Object.hasOwn(r, h)))
   ])];
-
-  const quote = value =>
-    `"${String(value ?? "").replace(/"/g, '""')}"`;
+  const quote = value => `"${String(value ?? "").replace(/"/g, '""')}"`;
   const content = [
     headers.map(quote).join(","),
     ...rows.map(row => headers.map(h => quote(row[h])).join(","))
@@ -72,11 +140,52 @@ function downloadCSV(name, rows, originalHeaders = []) {
   a.href = url;
   a.download = name;
   a.className = "download";
-  a.textContent = `Download ${name} (${rows.length})`;
+  a.textContent = `Download ${name} (${rows.length.toLocaleString()})`;
   $("downloads").appendChild(a);
 }
 
-$("run").addEventListener("click", () => {
+$("clientFilter").addEventListener("change", () => {
+  listData = database[$("clientFilter").value] || [];
+  $("listInfo").textContent =
+    `${listData.length} saved dataset(s) selected for ${$("clientFilter").value}.`;
+});
+
+$("exportDatabase").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(database, null, 2)], {
+    type: "application/json"
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "DNC_LOCAL_DATABASE_BACKUP.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+$("importDatabase").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const imported = JSON.parse(await file.text());
+    if (!imported || typeof imported !== "object" || Array.isArray(imported))
+      throw new Error("Invalid database");
+    for (const [client, lists] of Object.entries(imported)) {
+      if (!Array.isArray(lists)) continue;
+      database[client] = lists.filter(item =>
+        item && typeof item.name === "string" &&
+        typeof item.column === "string" && Array.isArray(item.rows)
+      );
+    }
+    saveDatabase();
+    refreshClients();
+    $("status").textContent = "Local database backup imported.";
+  } catch {
+    $("status").textContent = "Invalid database backup file.";
+  }
+  e.target.value = "";
+});
+
+$("run").addEventListener("click", async () => {
   $("downloads").innerHTML = "";
   if (!leadData || !leadData.records.length) {
     $("status").textContent = "Upload a valid lead CSV first.";
@@ -89,29 +198,52 @@ $("run").addEventListener("click", () => {
     return;
   }
 
-  const lists = {};
-  listData.forEach((data, i) => {
-    lists[`${data.name}_${i}`] = data;
-  });
+  const client = $("clientFilter").value || clientName();
+  const lists = database[client] || [];
+  const progress = $("progress");
+  const progressText = $("progressText");
+  $("run").disabled = true;
+  progress.value = 0;
+  progress.max = leadData.records.length;
+  progressText.textContent = "0%";
+  $("status").textContent = `Screening client "${client}"...`;
 
-  $("status").textContent = "Screening...";
   const started = performance.now();
-  const result = DNCCore.scrub(leadData.records, column, lists);
-  const elapsed = Math.round(performance.now() - started);
+  try {
+    const result = await DNCCore.scrubAsync(
+      leadData.records, column, lists,
+      (done, total) => {
+        progress.value = done;
+        const percent = Math.round(done / total * 100);
+        progressText.textContent =
+          `${percent}% (${done.toLocaleString()} / ${total.toLocaleString()})`;
+      }
+    );
+    const elapsed = Math.round(performance.now() - started);
 
-  $("total").textContent = leadData.records.length;
-  $("matched").textContent = result.match.length;
-  $("nomatch").textContent = result.noMatch.length;
-  $("review").textContent = result.review.length;
+    $("total").textContent = leadData.records.length.toLocaleString();
+    $("matched").textContent = result.match.length.toLocaleString();
+    $("nomatch").textContent = result.noMatch.length.toLocaleString();
+    $("review").textContent = result.review.length.toLocaleString();
 
-  const headers = leadData.headers;
-  downloadCSV("DNC_MATCH.csv", result.match, headers);
-  downloadCSV("NO_MATCH_IN_LOADED_LISTS.csv", result.noMatch, headers);
-  downloadCSV("REVIEW_REQUIRED.csv", result.review, headers);
-  downloadCSV("DUPLICATES.csv", result.duplicates, headers);
-  downloadCSV("FULL_REPORT.csv", result.fullReport, headers);
+    const prefix = client.replace(/[^a-z0-9_-]+/gi, "_");
+    const headers = leadData.headers;
+    downloadCSV(`${prefix}_DNC_MATCH.csv`, result.match, headers);
+    downloadCSV(`${prefix}_NO_MATCH_IN_LOADED_LISTS.csv`, result.noMatch, headers);
+    downloadCSV(`${prefix}_REVIEW_REQUIRED.csv`, result.review, headers);
+    downloadCSV(`${prefix}_DUPLICATES.csv`, result.duplicates, headers);
+    downloadCSV(`${prefix}_FULL_REPORT.csv`, result.fullReport, headers);
 
-  $("status").textContent =
-    `Screening completed: ${result.fullReport.length} rows in ${elapsed} ms. ` +
-    `${result.duplicates.length} duplicates. Review dataset coverage before calling.`;
+    $("status").textContent =
+      `Completed ${result.fullReport.length.toLocaleString()} rows in ${elapsed} ms. ` +
+      `${result.duplicates.length} duplicates. Client: ${client}. ` +
+      "Check dataset coverage before calling.";
+  } catch {
+    $("status").textContent = "Screening failed. Check the CSV and try again.";
+  } finally {
+    $("run").disabled = false;
+  }
 });
+
+refreshClients();
+listData = database[$("clientFilter").value] || [];

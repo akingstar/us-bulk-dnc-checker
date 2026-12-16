@@ -19,3 +19,35 @@ button{width:100%;padding:15px;border:0;border-radius:10px;background:#efbd43;co
 .download{display:block;padding:12px;margin-top:10px;background:#263b57;color:#fff;border-radius:8px;text-decoration:none}
 footer{text-align:center;padding:25px;font-size:12px}
 @media(max-width:480px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+#progress {
+  display: block;
+  width: 100%;
+  height: 14px;
+  margin: 12px 0 4px;
+  accent-color: #38bdf8;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+#exportDatabase, .file-label {
+  display: inline-block;
+  padding: 10px 12px;
+  border: 1px solid #52627a;
+  border-radius: 8px;
+  color: inherit;
+  background: #1d2a3d;
+  cursor: pointer;
+  font: inherit;
+}
+#importDatabase {
+  max-width: 100%;
+}
+button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
