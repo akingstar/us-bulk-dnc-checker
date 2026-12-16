@@ -140,6 +140,35 @@ async function main() {
     50000
   );
 
+  // Dataset quality counts normalized unique numbers and bad rows.
+  const quality = C.inspectDataset([
+    { phone: "2025550100" },
+    { phone: "+1 202-555-0100" },
+    { phone: "2025550101" },
+    { phone: "bad-number" },
+    { phone: "" },
+    { phone: "   " },
+    { phone: "2025550102" }
+  ], "phone");
+  assert.deepEqual(quality, {
+    totalRows: 7,
+    validRows: 4,
+    uniquePhones: 3,
+    duplicateRows: 1,
+    invalidRows: 1,
+    blankRows: 2,
+    validPercent: 57.14
+  });
+  assert.deepEqual(C.inspectDataset([], "phone"), {
+    totalRows: 0,
+    validRows: 0,
+    uniquePhones: 0,
+    duplicateRows: 0,
+    invalidRows: 0,
+    blankRows: 0,
+    validPercent: 0
+  });
+
   // Database backup validation and client isolation.
   const validDb = {
     "Client A": [{
@@ -165,6 +194,8 @@ async function main() {
   assert.equal(wrapped.valid, true);
   assert.equal(C.validateDatabase(JSON.parse('{"__proto__":[]}')).valid, false);
 
+  console.log("PASS: dataset quality counts and normalized duplicates");
+  console.log("PASS: empty dataset quality handled safely");
   console.log("PASS: database backup schema and version validation");
   console.log("PASS: client ownership enforced during restore");
   console.log("PASS: malformed and unsafe database backups rejected");

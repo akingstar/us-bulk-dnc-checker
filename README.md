@@ -53,3 +53,11 @@ node tests/test.js
 - Unsafe keys, malformed datasets, invalid rows, and excessive database sizes are rejected.
 - Restore is all-or-nothing. A rejected backup does not replace the existing local database.
 - Browser storage remains local to this device/browser. Keep exported backups secure.
+
+
+## Part 06 dataset quality
+
+- Imported suppression files are analyzed for valid rows, unique normalized phone numbers, duplicates, invalid values, and blank values.
+- Quality counts are recalculated when a database backup is restored.
+- Screening audit JSON includes a dataset quality summary.
+- Quality statistics describe only the uploaded file. They do not prove official registry coverage, authorization, consent, or legal permission to call.

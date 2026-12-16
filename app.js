@@ -113,7 +113,8 @@ $("lists").addEventListener("change", async e => {
           effectiveDate: $("effectiveDate").value,
           reviewBy: $("reviewBy").value,
           notes: $("sourceNotes").value.trim()
-        }
+        },
+        quality: DNCCore.inspectDataset(data.records, column)
       });
     }
 
@@ -129,8 +130,16 @@ $("lists").addEventListener("change", async e => {
     saveDatabase();
     refreshClients();
     $("clientFilter").value = client;
+    const qualitySummary = listData.map(item => {
+      const q = item.quality;
+      return `${item.name}: ${q.uniquePhones.toLocaleString()} unique, ` +
+        `${q.invalidRows.toLocaleString()} invalid, ` +
+        `${q.blankRows.toLocaleString()} blank, ` +
+        `${q.duplicateRows.toLocaleString()} duplicate`;
+    });
     $("listInfo").textContent =
-      `${listData.length} dataset(s) imported for client "${client}".`;
+      `${listData.length} dataset(s) imported for client "${client}". ` +
+      qualitySummary.join(" | ");
   } catch {
     $("listInfo").textContent = "A suppression CSV could not be read.";
   }
@@ -300,6 +309,7 @@ $("run").addEventListener("click", async () => {
         phoneColumn: item.column,
         rows: item.rows.length,
         metadata: item.metadata || {},
+        quality: DNCCore.inspectDataset(item.rows, item.column),
         freshnessStatus: DNCCore.datasetFreshness(item.metadata)
       })),
       results: {

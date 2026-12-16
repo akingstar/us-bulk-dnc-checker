@@ -90,6 +90,47 @@
     return "CURRENT_REVIEW_DATE_SET";
   }
 
+
+  // Dataset quality is descriptive only; it does not establish registry coverage.
+  function inspectDataset(rows, column) {
+    const seen = new Set();
+    let validRows = 0;
+    let invalidRows = 0;
+    let blankRows = 0;
+    let duplicateRows = 0;
+
+    for (const row of (Array.isArray(rows) ? rows : [])) {
+      const raw = row && row[column];
+      if (raw === undefined || raw === null || String(raw).trim() === "") {
+        blankRows++;
+        continue;
+      }
+
+      const phone = normalizePhone(raw);
+      if (!phone) {
+        invalidRows++;
+        continue;
+      }
+
+      validRows++;
+      if (seen.has(phone)) duplicateRows++;
+      else seen.add(phone);
+    }
+
+    const totalRows = Array.isArray(rows) ? rows.length : 0;
+    return {
+      totalRows,
+      validRows,
+      uniquePhones: seen.size,
+      duplicateRows,
+      invalidRows,
+      blankRows,
+      validPercent: totalRows
+        ? Math.round((validRows / totalRows) * 10000) / 100
+        : 0
+    };
+  }
+
   function makeIndexes(lists) {
     return Object.entries(lists || {}).map(([key, data]) => {
       const numbers = new Set();
@@ -282,7 +323,8 @@
           client,
           column: item.column,
           rows: item.rows,
-          metadata: safeMetadata
+          metadata: safeMetadata,
+          quality: inspectDataset(item.rows, item.column)
         });
       }
     }
@@ -297,7 +339,7 @@
   const api = {
     normalizePhone, parseCSV, findPhoneColumn,
     scrub, scrubAsync, makeIndexes, safeCSVValue, datasetFreshness,
-    validateDatabase
+    validateDatabase, inspectDataset
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.DNCCore = api;
