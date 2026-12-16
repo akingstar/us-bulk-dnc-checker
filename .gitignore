@@ -1,0 +1,5 @@
+node_modules/
+.patch-backup-*/
+*.log
+.DS_Store
+data/*.csv

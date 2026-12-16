@@ -1,0 +1,21 @@
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#e8eef8;font:16px system-ui,sans-serif}
+header{padding:28px 5%;background:#172338;border-bottom:1px solid #34445d}
+.brand{font-size:24px;font-weight:900;letter-spacing:1px}
+.brand span{color:#efbd43}
+header p,.muted,footer{color:#9baac0}
+main{max-width:900px;margin:28px auto;padding:0 16px;display:grid;gap:18px}
+.panel{background:#1b2940;border:1px solid #35465f;border-radius:16px;padding:22px}
+h2{font-size:19px;margin:0 0 16px}
+input,select{display:block;width:100%;padding:13px;margin:10px 0 18px;border-radius:9px;border:1px solid #536681;background:#101827;color:#fff}
+label{color:#c8d3e3}
+button{width:100%;padding:15px;border:0;border-radius:10px;background:#efbd43;color:#172338;font-size:16px;font-weight:800}
+#status{padding:14px 0;color:#b9c8da}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stats div{background:#101827;padding:15px 8px;border-radius:10px;text-align:center}
+.stats b{display:block;font-size:23px}
+.stats small{color:#9baac0;font-size:11px}
+.warning{margin-top:20px;padding:13px;background:#46351b;border-radius:9px;color:#ffdc91;font-size:13px}
+.download{display:block;padding:12px;margin-top:10px;background:#263b57;color:#fff;border-radius:8px;text-decoration:none}
+footer{text-align:center;padding:25px;font-size:12px}
+@media(max-width:480px){.stats{grid-template-columns:repeat(2,1fr)}}

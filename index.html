@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>US Bulk DNC Checker</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">US BULK <span>DNC CHECKER</span></div>
+  <p>Local CSV compliance screening</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>1. Upload lead CSV</h2>
+    <input id="leads" type="file" accept=".csv,text/csv">
+    <label>Phone column</label>
+    <select id="phoneColumn"><option value="">Auto detect</option></select>
+    <h2>2. Load authorized suppression data</h2>
+    <p class="muted">Import a lawfully obtained DNC or internal suppression CSV.</p>
+    <input id="lists" type="file" accept=".csv,text/csv" multiple>
+    <div id="listInfo" class="muted">No datasets loaded.</div>
+    <button id="run">Run local screening</button>
+    <div id="status" role="status">Waiting for files.</div>
+  </section>
+  <section class="panel">
+    <h2>Results</h2>
+    <div class="stats">
+      <div><b id="total">0</b><small>Input rows</small></div>
+      <div><b id="matched">0</b><small>Matches</small></div>
+      <div><b id="nomatch">0</b><small>No match</small></div>
+      <div><b id="review">0</b><small>Review</small></div>
+    </div>
+    <div id="downloads"></div>
+    <p class="warning">NO MATCH means only that no match was found in the datasets you loaded. It is not legal clearance to call. Missing federal or state data remains unchecked.</p>
+  </section>
+</main>
+<footer>Files are processed locally in your browser. No phone numbers are uploaded to a server.</footer>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
