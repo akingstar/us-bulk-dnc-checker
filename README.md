@@ -155,3 +155,9 @@ node tests/test.js
 - The preflight also warns that locally loaded datasets do not prove complete federal or state registry coverage.
 - Verify documented consent and applicable calling restrictions independently before dialing.
 - Preflight is a warning tool, not a legal determination, registry connection, or authorization to call. `NO_MATCH_IN_LOADED_LISTS` is never legal clearance.
+
+## Part 20 explicit result permission status
+
+- Every screening result row carries `CALL_PERMISSION_STATUS=NOT_ESTABLISHED_BY_DNC_CHECKER`.
+- CSV exports include `CHECK_STATUS`, `NORMALIZED_PHONE`, `MATCHED_LISTS`, and `CALL_PERMISSION_STATUS` columns.
+- A match or no-match result is only a local dataset comparison. Neither result establishes consent, legal eligibility, or permission to call.

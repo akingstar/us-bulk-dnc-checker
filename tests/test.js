@@ -550,6 +550,52 @@ async function main() {
   assert.doesNotMatch(appSource, /lines\.join\("\\\\n"\)/);
   assert.match(styleSource, /#preflightInfo\s*\{[^}]*white-space:\s*pre-line/s);
 
+
+  const permissionRows = C.scrub(
+    [
+      { phone: "2025550100" },
+      { phone: "2025550199" },
+      { phone: "bad" }
+    ],
+    "phone",
+    [{
+      name: "Internal",
+      client: "Client A",
+      column: "phone",
+      rows: [{ phone: "2025550100" }],
+      metadata: {
+        sourceName: "Test source",
+        sourceType: "Internal",
+        jurisdiction: "US",
+        effectiveDate: "2026-01-01",
+        reviewBy: "2099-01-01"
+      }
+    }]
+  );
+  assert.equal(permissionRows.fullReport.length, 3);
+  for (const row of permissionRows.fullReport) {
+    assert.equal(
+      row.CALL_PERMISSION_STATUS,
+      "NOT_ESTABLISHED_BY_DNC_CHECKER"
+    );
+  }
+  assert.equal(
+    permissionRows.noMatch[0].CHECK_STATUS,
+    "NO_MATCH_IN_LOADED_LISTS"
+  );
+  assert.equal(
+    permissionRows.match[0].CALL_PERMISSION_STATUS,
+    "NOT_ESTABLISHED_BY_DNC_CHECKER"
+  );
+  assert.equal(
+    permissionRows.review[0].CALL_PERMISSION_STATUS,
+    "NOT_ESTABLISHED_BY_DNC_CHECKER"
+  );
+  const appText = fs.readFileSync("app.js", "utf8");
+  assert.match(appText, /"CALL_PERMISSION_STATUS"/);
+  assert.match(appText, /"CHECK_STATUS"/);
+
+  console.log("PASS: every exported screening classification explicitly denies call clearance");
   console.log("PASS: preflight panel renders actual line breaks");
   console.log("PASS: screening preflight flags missing and stale datasets without granting clearance");
   console.log("PASS: screening snapshot preserves the exact run inputs");

@@ -710,6 +710,7 @@
         output.noMatch.push(result);
       }
     }
+    result.CALL_PERMISSION_STATUS = "NOT_ESTABLISHED_BY_DNC_CHECKER";
     output.fullReport.push(result);
   }
 

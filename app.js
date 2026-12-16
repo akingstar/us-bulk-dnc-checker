@@ -620,7 +620,13 @@ $("run").addEventListener("click", async () => {
     $("review").textContent = result.review.length.toLocaleString();
 
     const prefix = client.replace(/[^a-z0-9_-]+/gi, "_");
-    const headers = runHeaders;
+    const headers = [...new Set([
+      ...runHeaders,
+      "NORMALIZED_PHONE",
+      "CHECK_STATUS",
+      "MATCHED_LISTS",
+      "CALL_PERMISSION_STATUS"
+    ])];
     downloadCSV(`${prefix}_DNC_MATCH.csv`, result.match, headers);
     downloadCSV(`${prefix}_NO_MATCH_IN_LOADED_LISTS.csv`, result.noMatch, headers);
     downloadCSV(`${prefix}_REVIEW_REQUIRED.csv`, result.review, headers);
