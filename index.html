@@ -48,6 +48,11 @@
     <div class="muted">Metadata applies to every CSV selected in this import. Re-import a dataset to update its metadata.</div>
     <div id="listInfo" class="muted">No datasets imported in this session.</div>
     <div id="dbInfo" class="muted">Checking local database...</div>
+    <label for="datasetToDelete">Saved dataset for selected client</label>
+    <select id="datasetToDelete">
+      <option value="">No saved datasets</option>
+    </select>
+    <button id="deleteDataset" type="button">Delete selected dataset</button>
     <div class="actions">
       <button id="exportDatabase" type="button">Export database backup</button>
       <label class="file-label" for="importDatabase">Import database backup</label>

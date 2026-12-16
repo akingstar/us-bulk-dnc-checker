@@ -55,6 +55,28 @@ async function main() {
   );
   assert.equal(rejectedRows.valid, false);
   assert.equal(originalDb["Client A"].length, 1);
+
+  const deleteDb = {
+    "Client A": [
+      { name: "List 1", column: "phone", rows: [{ phone: "2025550100" }] },
+      { name: "List 2", column: "phone", rows: [{ phone: "2025550101" }] }
+    ],
+    "Client B": [
+      { name: "List 1", column: "phone", rows: [{ phone: "2025550102" }] }
+    ]
+  };
+  const deleted = C.removeClientDataset(deleteDb, "Client A", "List 1");
+  assert.equal(deleted.valid, true);
+  assert.equal(deleted.removed, true);
+  assert.deepEqual(deleted.database["Client A"].map(x => x.name), ["List 2"]);
+  assert.equal(deleted.database["Client B"][0].name, "List 1");
+  assert.equal(deleteDb["Client A"].length, 2);
+  const deletedLast = C.removeClientDataset(deleted.database, "Client A", "List 2");
+  assert.equal(deletedLast.removed, true);
+  assert.equal(Object.hasOwn(deletedLast.database, "Client A"), false);
+  assert.equal(C.removeClientDataset(deleteDb, "Client A", "Missing").removed, false);
+  assert.equal(C.removeClientDataset(deleteDb, "__proto__", "List 1").valid, false);
+
   assert.equal(C.safeCSVValue("normal text"), "normal text");
   assert.equal(C.safeCSVValue("=1+1"), "'=1+1");
   assert.equal(C.safeCSVValue("  @SUM(A1:A2)"), "'  @SUM(A1:A2)");
@@ -274,6 +296,7 @@ async function main() {
   console.log("PASS: incomplete dataset freshness requires review");
   console.log("PASS: client-name validation and reserved-key rejection");
   console.log("PASS: atomic dataset upsert, rollback safety and client isolation");
+  console.log("PASS: dataset deletion is client-scoped and non-mutating");
   console.log("PASS: phone normalization");
   console.log("PASS: quoted CSV parsing");
   console.log("PASS: strict CSV quotes, multiline fields and row widths");

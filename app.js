@@ -56,6 +56,32 @@ function refreshClients() {
   refreshDatabaseInfo();
 }
 
+function refreshDatasetOptions() {
+  const select = $("datasetToDelete");
+  const selectedClient = $("clientFilter").value;
+  const datasets = database[selectedClient] || [];
+  const previous = select.value;
+  select.innerHTML = "";
+
+  if (!datasets.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "No saved datasets";
+    select.appendChild(option);
+  } else {
+    datasets.forEach(item => {
+      const option = document.createElement("option");
+      option.value = item.name;
+      option.textContent = item.name;
+      select.appendChild(option);
+    });
+    if (datasets.some(item => item.name === previous))
+      select.value = previous;
+  }
+
+  $("deleteDataset").disabled = !datasets.length;
+}
+
 function refreshDatabaseInfo() {
   const count = Object.values(database).reduce((sum, lists) =>
     sum + (Array.isArray(lists) ? lists.length : 0), 0);
@@ -147,6 +173,7 @@ $("lists").addEventListener("change", async e => {
     listData = database[client] || [];
     refreshClients();
     $("clientFilter").value = client;
+    refreshDatasetOptions();
     const qualitySummary = listData.map(item => {
       const q = item.quality;
       return `${item.name}: ${q.uniquePhones.toLocaleString()} unique, ` +
@@ -204,8 +231,43 @@ function downloadCSV(name, rows, originalHeaders = []) {
 
 $("clientFilter").addEventListener("change", () => {
   listData = database[$("clientFilter").value] || [];
+  refreshDatasetOptions();
   $("listInfo").textContent =
     `${listData.length} saved dataset(s) selected for ${$("clientFilter").value}.`;
+});
+
+$("deleteDataset").addEventListener("click", () => {
+  const client = $("clientFilter").value;
+  const datasetName = $("datasetToDelete").value;
+  if (!datasetName) {
+    $("listInfo").textContent = "Select a saved dataset first.";
+    return;
+  }
+
+  if (!confirm(`Delete dataset "${datasetName}" from client "${client}"?`))
+    return;
+
+  const previous = database;
+  const result = DNCCore.removeClientDataset(database, client, datasetName);
+  if (!result.valid || !result.removed) {
+    $("listInfo").textContent =
+      result.errors?.join("; ") || "Dataset was not found; nothing was deleted.";
+    return;
+  }
+
+  database = result.database;
+  if (!saveDatabase()) {
+    database = previous;
+    $("listInfo").textContent =
+      "Storage save failed. The dataset deletion was rolled back.";
+    return;
+  }
+
+  listData = database[client] || [];
+  refreshClients();
+  refreshDatasetOptions();
+  $("listInfo").textContent =
+    `Deleted "${datasetName}" from "${client}". Other clients were not changed.`;
 });
 
 $("exportDatabase").addEventListener("click", () => {
@@ -360,3 +422,4 @@ $("run").addEventListener("click", async () => {
 
 refreshClients();
 listData = database[$("clientFilter").value] || [];
+refreshDatasetOptions();

@@ -288,6 +288,40 @@
     return { valid: true, errors: [], database: checked.database };
   }
 
+  // Return a new database with one exact dataset removed from one client.
+  function removeClientDataset(database, clientName, datasetName) {
+    const clientCheck = validateClientName(clientName);
+    if (!clientCheck.valid)
+      return { valid: false, removed: false, errors: [clientCheck.error], database: {} };
+
+    if (typeof datasetName !== "string" || !datasetName)
+      return { valid: false, removed: false, errors: ["Dataset name is required"], database: {} };
+
+    const checked = validateDatabase(database);
+    if (!checked.valid)
+      return { valid: false, removed: false, errors: checked.errors, database: {} };
+
+    const candidate = Object.create(null);
+    for (const key of Object.keys(checked.database))
+      candidate[key] = checked.database[key].slice();
+
+    const client = clientCheck.name;
+    if (!candidate[client])
+      return { valid: true, removed: false, errors: [], database: checked.database };
+
+    const before = candidate[client].length;
+    candidate[client] = candidate[client].filter(item => item.name !== datasetName);
+    const removed = candidate[client].length !== before;
+
+    if (!candidate[client].length) delete candidate[client];
+
+    const result = validateDatabase(candidate);
+    if (!result.valid)
+      return { valid: false, removed: false, errors: result.errors, database: {} };
+
+    return { valid: true, removed, errors: [], database: result.database };
+  }
+
   function createOutput() {
     return { match: [], noMatch: [], review: [], duplicates: [], fullReport: [] };
   }
@@ -478,7 +512,7 @@
   }
 
   const api = {
-    normalizePhone, validateClientName, upsertClientDatasets, parseCSV, findPhoneColumn,
+    normalizePhone, validateClientName, upsertClientDatasets, removeClientDataset, parseCSV, findPhoneColumn,
     scrub, scrubAsync, makeIndexes, safeCSVValue, datasetFreshness,
     validateDatabase, inspectDataset
   };

@@ -90,3 +90,11 @@ node tests/test.js
 - Dataset ownership is assigned from the selected client, not from imported record labels.
 - If browser storage cannot save the new database, the previous in-memory database is restored and the import reports failure.
 - This protects local state from partial imports; export regular backups because browser storage can still be cleared by the device or browser.
+
+## Part 11 dataset management
+
+- The selected client's saved datasets can be inspected in a dataset selector and individually deleted.
+- Deletion requires browser confirmation and affects only the selected client and exact dataset name.
+- Removing the final dataset removes that client's empty collection.
+- If browser storage cannot save the deletion, the previous in-memory database is restored.
+- Deletion does not erase exported backups or copies previously downloaded from the browser.
