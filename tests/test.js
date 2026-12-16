@@ -15,6 +15,46 @@ async function main() {
   assert.equal(C.validateClientName("").valid, false);
   assert.equal(C.validateClientName("x".repeat(101)).valid, false);
   assert.equal(C.validateClientName("Client\nA").valid, false);
+
+  const originalDb = {
+    "Client A": [{
+      name: "Old list", client: "Client A", column: "phone",
+      rows: [{ phone: "2025550100" }]
+    }]
+  };
+  const upserted = C.upsertClientDatasets(originalDb, "Client A", [{
+    name: "New list", client: "Client B", column: "phone",
+    rows: [{ phone: "2025550101" }]
+  }]);
+  assert.equal(upserted.valid, true);
+  assert.equal(upserted.database["Client A"].length, 2);
+  assert.equal(upserted.database["Client A"][1].client, "Client A");
+  assert.equal(originalDb["Client A"].length, 1);
+
+  const replaced = C.upsertClientDatasets(upserted.database, "Client A", [{
+    name: "Old list", column: "phone",
+    rows: [{ phone: "2025550199" }]
+  }]);
+  assert.equal(replaced.valid, true);
+  assert.equal(replaced.database["Client A"].length, 2);
+  assert.equal(
+    replaced.database["Client A"][0].rows[0].phone,
+    "2025550199"
+  );
+
+  const rejectedUpsert = C.upsertClientDatasets(
+    originalDb, "__proto__", [{ name: "Bad", column: "phone", rows: [] }]
+  );
+  assert.equal(rejectedUpsert.valid, false);
+  assert.equal(originalDb["Client A"].length, 1);
+
+  const rejectedRows = C.upsertClientDatasets(
+    originalDb, "Client A", [{
+      name: "Bad rows", column: "phone", rows: "not-an-array"
+    }]
+  );
+  assert.equal(rejectedRows.valid, false);
+  assert.equal(originalDb["Client A"].length, 1);
   assert.equal(C.safeCSVValue("normal text"), "normal text");
   assert.equal(C.safeCSVValue("=1+1"), "'=1+1");
   assert.equal(C.safeCSVValue("  @SUM(A1:A2)"), "'  @SUM(A1:A2)");
@@ -233,6 +273,7 @@ async function main() {
   console.log("PASS: dataset provenance freshness states");
   console.log("PASS: incomplete dataset freshness requires review");
   console.log("PASS: client-name validation and reserved-key rejection");
+  console.log("PASS: atomic dataset upsert, rollback safety and client isolation");
   console.log("PASS: phone normalization");
   console.log("PASS: quoted CSV parsing");
   console.log("PASS: strict CSV quotes, multiline fields and row widths");

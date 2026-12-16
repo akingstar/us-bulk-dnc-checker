@@ -226,6 +226,68 @@
     });
   }
 
+  // Build and validate a complete candidate database before replacing live state.
+  function upsertClientDatasets(database, clientName, incoming) {
+    const clientCheck = validateClientName(clientName);
+    if (!clientCheck.valid)
+      return { valid: false, errors: [clientCheck.error], database: {} };
+
+    if (!Array.isArray(incoming))
+      return { valid: false, errors: ["Incoming datasets must be an array"], database: {} };
+
+    const existing = validateDatabase(database);
+    if (!existing.valid)
+      return { valid: false, errors: existing.errors, database: {} };
+
+    const candidate = Object.create(null);
+    for (const key of Object.keys(existing.database))
+      candidate[key] = existing.database[key].slice();
+
+    const client = clientCheck.name;
+    const current = candidate[client] || [];
+    const byName = new Map(current.map((item, index) => [item.name, index]));
+
+    for (const item of incoming) {
+      if (!item || typeof item !== "object" || Array.isArray(item))
+        return { valid: false, errors: ["Invalid incoming dataset"], database: {} };
+
+      const safeItem = {
+        name: item.name,
+        client,
+        column: item.column,
+        rows: item.rows,
+        metadata: item.metadata || {}
+      };
+
+      if (typeof safeItem.name !== "string" ||
+          !safeItem.name.trim() ||
+          typeof safeItem.column !== "string" ||
+          !safeItem.column.trim() ||
+          !Array.isArray(safeItem.rows)) {
+        return {
+          valid: false,
+          errors: ["Incoming dataset has invalid name, column or rows"],
+          database: {}
+        };
+      }
+
+      const index = byName.get(safeItem.name);
+      if (index === undefined) {
+        byName.set(safeItem.name, current.length);
+        current.push(safeItem);
+      } else {
+        current[index] = safeItem;
+      }
+    }
+
+    candidate[client] = current;
+    const checked = validateDatabase(candidate);
+    if (!checked.valid)
+      return { valid: false, errors: checked.errors, database: {} };
+
+    return { valid: true, errors: [], database: checked.database };
+  }
+
   function createOutput() {
     return { match: [], noMatch: [], review: [], duplicates: [], fullReport: [] };
   }
@@ -416,7 +478,7 @@
   }
 
   const api = {
-    normalizePhone, validateClientName, parseCSV, findPhoneColumn,
+    normalizePhone, validateClientName, upsertClientDatasets, parseCSV, findPhoneColumn,
     scrub, scrubAsync, makeIndexes, safeCSVValue, datasetFreshness,
     validateDatabase, inspectDataset
   };

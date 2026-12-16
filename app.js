@@ -129,16 +129,22 @@ $("lists").addEventListener("change", async e => {
       });
     }
 
-    if (!database[client]) database[client] = [];
-    const existing = new Set(database[client].map(x => x.name));
-    for (const item of listData) {
-      if (existing.has(item.name)) {
-        const index = database[client].findIndex(x => x.name === item.name);
-        database[client][index] = item;
-      } else database[client].push(item);
+    const previousDatabase = database;
+    const updated = DNCCore.upsertClientDatasets(
+      database, client, listData
+    );
+    if (!updated.valid)
+      throw new Error(updated.errors.join("; "));
+
+    database = updated.database;
+    if (!saveDatabase()) {
+      database = previousDatabase;
+      throw new Error(
+        "Browser storage could not save the imported datasets. Existing data was preserved."
+      );
     }
 
-    saveDatabase();
+    listData = database[client] || [];
     refreshClients();
     $("clientFilter").value = client;
     const qualitySummary = listData.map(item => {

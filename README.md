@@ -82,3 +82,11 @@ node tests/test.js
 - Empty names, reserved object-property names, and control characters are rejected.
 - Invalid client names cancel suppression dataset import.
 - Client labels are data identifiers only; they do not establish legal ownership, consent, or registry authorization.
+
+## Part 10 atomic dataset imports
+
+- Suppression dataset imports are assembled and validated as a candidate database before replacing the active in-memory database.
+- Re-importing a dataset with the same filename replaces that client's existing copy.
+- Dataset ownership is assigned from the selected client, not from imported record labels.
+- If browser storage cannot save the new database, the previous in-memory database is restored and the import reports failure.
+- This protects local state from partial imports; export regular backups because browser storage can still be cleared by the device or browser.
