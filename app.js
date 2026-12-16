@@ -97,7 +97,18 @@ $("lists").addEventListener("change", async e => {
       const data = await readFile(file);
       const column = DNCCore.findPhoneColumn(data.headers, data.records);
       if (column) listData.push({
-        name: file.name, client, rows: data.records, column
+        name: file.name,
+        client,
+        rows: data.records,
+        column,
+        metadata: {
+          sourceName: $("sourceName").value.trim(),
+          sourceType: $("sourceType").value,
+          jurisdiction: $("jurisdiction").value.trim(),
+          effectiveDate: $("effectiveDate").value,
+          reviewBy: $("reviewBy").value,
+          notes: $("sourceNotes").value.trim()
+        }
       });
     }
 
@@ -263,7 +274,9 @@ $("run").addEventListener("click", async () => {
         fileName: item.name,
         client: item.client || client,
         phoneColumn: item.column,
-        rows: item.rows.length
+        rows: item.rows.length,
+        metadata: item.metadata || {},
+        freshnessStatus: DNCCore.datasetFreshness(item.metadata)
       })),
       results: {
         total: result.fullReport.length,
@@ -278,6 +291,7 @@ $("run").addEventListener("click", async () => {
         "It is not proof of access to or a successful check against the complete " +
         "FTC National Do Not Call Registry, state registries, or any other source. " +
         "NO_MATCH_IN_LOADED_LISTS is not legal clearance to call."
+        + " Dataset review-by dates are user reminders, not official expiry dates."
     };
     downloadAudit(`${prefix}_SCREENING_AUDIT.json`, audit);
 

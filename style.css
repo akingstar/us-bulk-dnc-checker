@@ -51,3 +51,8 @@ button:disabled {
   opacity: .6;
   cursor: wait;
 }
+
+/* Dataset provenance fields */
+#sourceName, #jurisdiction, #effectiveDate, #reviewBy, #sourceNotes {
+  margin-bottom: 14px;
+}

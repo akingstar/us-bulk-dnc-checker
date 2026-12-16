@@ -77,6 +77,19 @@
     return /^[\s]*[=+\-@]/.test(text) ? "'" + text : text;
   }
 
+  // Review dates are user-supplied reminders, not official registry expiry dates.
+  function datasetFreshness(metadata, today = new Date().toISOString().slice(0, 10)) {
+    const m = metadata || {};
+    const required = [
+      m.sourceName, m.sourceType, m.jurisdiction,
+      m.effectiveDate, m.reviewBy
+    ];
+    if (required.some(value => !String(value || "").trim()))
+      return "METADATA_INCOMPLETE";
+    if (String(m.reviewBy) < today) return "REVIEW_OVERDUE";
+    return "CURRENT_REVIEW_DATE_SET";
+  }
+
   function makeIndexes(lists) {
     return Object.entries(lists || {}).map(([key, data]) => {
       const numbers = new Set();
@@ -87,6 +100,7 @@
       return {
         name: data.name || key,
         client: data.client || "Default",
+        metadata: data.metadata || {},
         numbers
       };
     });
@@ -123,6 +137,14 @@
           CHECK_STATUS: "MATCH", MATCHED_LISTS: matches.join(";")
         };
         output.match.push(result);
+      } else if (indexes.some(index =>
+        datasetFreshness(index.metadata) !== "CURRENT_REVIEW_DATE_SET"
+      )) {
+        result = {
+          ...record, NORMALIZED_PHONE: phone,
+          CHECK_STATUS: "REVIEW_REQUIRED_DATASET_FRESHNESS"
+        };
+        output.review.push(result);
       } else {
         result = {
           ...record, NORMALIZED_PHONE: phone,
@@ -163,7 +185,7 @@
 
   const api = {
     normalizePhone, parseCSV, findPhoneColumn,
-    scrub, scrubAsync, makeIndexes, safeCSVValue
+    scrub, scrubAsync, makeIndexes, safeCSVValue, datasetFreshness
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.DNCCore = api;

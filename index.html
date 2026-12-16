@@ -25,7 +25,27 @@
 
     <h2>2. Authorized suppression data</h2>
     <p class="muted">Import lawfully obtained DNC or internal suppression CSV files for the client named above.</p>
+    <label for="sourceName">Dataset source / provider name</label>
+    <input id="sourceName" type="text" placeholder="Example: Authorized registry export">
+    <label for="sourceType">Dataset type</label>
+    <select id="sourceType">
+      <option value="">Select source type</option>
+      <option value="FEDERAL_DNC">Federal DNC data</option>
+      <option value="STATE_DNC">State DNC data</option>
+      <option value="INTERNAL_DNC">Internal do-not-call list</option>
+      <option value="CLIENT_SUPPRESSION">Client suppression list</option>
+      <option value="OTHER_AUTHORIZED">Other authorized source</option>
+    </select>
+    <label for="jurisdiction">Jurisdiction / coverage</label>
+    <input id="jurisdiction" type="text" placeholder="Example: US / TX / Client-specific">
+    <label for="effectiveDate">Dataset effective date</label>
+    <input id="effectiveDate" type="date">
+    <label for="reviewBy">Review-by date (your reminder)</label>
+    <input id="reviewBy" type="date">
+    <label for="sourceNotes">Source notes (optional)</label>
+    <input id="sourceNotes" type="text" placeholder="Authorization reference or notes; do not enter secrets">
     <input id="lists" type="file" accept=".csv,text/csv" multiple>
+    <div class="muted">Metadata applies to every CSV selected in this import. Re-import a dataset to update its metadata.</div>
     <div id="listInfo" class="muted">No datasets imported in this session.</div>
     <div id="dbInfo" class="muted">Checking local database...</div>
     <div class="actions">

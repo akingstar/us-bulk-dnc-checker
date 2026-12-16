@@ -35,11 +35,25 @@ async function main() {
   const lists = {
     federal: {
       client: "Client A", name: "Federal",
+      metadata: {
+        sourceName: "Authorized test source",
+        sourceType: "FEDERAL_DNC",
+        jurisdiction: "US",
+        effectiveDate: "2026-01-01",
+        reviewBy: "2099-12-31"
+      },
       column: "number",
       rows: [{ number: "2025550100" }, { number: "+1 202-555-0100" }]
     },
     internal: {
       client: "Client A", name: "Internal",
+      metadata: {
+        sourceName: "Client test source",
+        sourceType: "INTERNAL_DNC",
+        jurisdiction: "Client A",
+        effectiveDate: "2026-01-01",
+        reviewBy: "2099-12-31"
+      },
       column: "phone", rows: [{ phone: "2025550199" }]
     }
   };
@@ -55,6 +69,40 @@ async function main() {
   assert.equal(result.fullReport[1].CHECK_STATUS, "NO_MATCH_IN_LOADED_LISTS");
   assert.equal(result.fullReport[2].CHECK_STATUS, "DUPLICATE");
   assert.equal(result.fullReport[3].CHECK_STATUS, "INVALID_PHONE");
+
+  assert.equal(
+    C.datasetFreshness({
+      sourceName: "Example", sourceType: "STATE_DNC",
+      jurisdiction: "TX", effectiveDate: "2026-01-01",
+      reviewBy: "2099-12-31"
+    }),
+    "CURRENT_REVIEW_DATE_SET"
+  );
+  assert.equal(C.datasetFreshness({}), "METADATA_INCOMPLETE");
+  assert.equal(
+    C.datasetFreshness({
+      sourceName: "Example", sourceType: "STATE_DNC",
+      jurisdiction: "TX", effectiveDate: "2026-01-01",
+      reviewBy: "2000-01-01"
+    }),
+    "REVIEW_OVERDUE"
+  );
+
+  const incompleteDataset = {
+    oldList: {
+      name: "Old imported list", client: "Client A",
+      column: "phone", rows: [{ phone: "2025550198" }]
+    }
+  };
+  const freshnessResult = C.scrub(
+    [{ phone: "2025550109" }], "phone", incompleteDataset
+  );
+  assert.equal(freshnessResult.noMatch.length, 0);
+  assert.equal(freshnessResult.review.length, 1);
+  assert.equal(
+    freshnessResult.review[0].CHECK_STATUS,
+    "REVIEW_REQUIRED_DATASET_FRESHNESS"
+  );
 
   const unknown = C.scrub(parsed.records, "phone", {});
   assert.equal(unknown.review.length, 2);
@@ -93,6 +141,8 @@ async function main() {
   );
 
   console.log("PASS: CSV spreadsheet formula-injection protection");
+  console.log("PASS: dataset provenance freshness states");
+  console.log("PASS: incomplete dataset freshness requires review");
   console.log("PASS: phone normalization");
   console.log("PASS: quoted CSV parsing");
   console.log("PASS: improved phone-column detection");

@@ -34,3 +34,12 @@ node tests/test.js
 - Each screening run provides a JSON audit summary with timestamp, client, input filename, selected phone column, dataset names, row counts, and aggregate outcomes.
 - The audit summary does not contain lead phone numbers.
 - Audit records describe only the local datasets used; they do not certify complete federal or state registry coverage or legal permission to call.
+
+## Part 04 dataset provenance and freshness
+
+- Each imported dataset can record its source/provider, source type, jurisdiction, effective date, and a user-defined review-by date.
+- Missing provenance or a past review-by date causes unmatched lead rows to be classified as `REVIEW_REQUIRED_DATASET_FRESHNESS`.
+- A matching number remains a suppression match even when the dataset review date is overdue.
+- Review-by is an internal reminder only. It is not an official registry expiry date, proof of current coverage, or legal clearance.
+- Re-import a dataset to update its metadata. Existing older datasets without metadata are treated as incomplete.
+- Audit JSON records dataset metadata and its freshness status. Avoid entering confidential credentials or secrets in notes.
