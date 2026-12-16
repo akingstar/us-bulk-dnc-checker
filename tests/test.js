@@ -603,6 +603,30 @@ async function main() {
   assert.match(html, /does not determine consent, legal eligibility, or permission to call/);
   assert.match(app, /No-match means no match in loaded lists; it is not call clearance/);
 
+
+  const deploymentHtml = fs.readFileSync("index.html", "utf8");
+  const deploymentScripts = [...deploymentHtml.matchAll(/<script\s+src=["']([^"']+)["']/gi)]
+    .map(match => match[1]);
+  const deploymentStyles = [...deploymentHtml.matchAll(/<link\b[^>]*href=["']([^"']+\.css)["'][^>]*>/gi)]
+    .map(match => match[1]);
+
+  assert(deploymentScripts.length >= 2);
+  assert(deploymentScripts.includes("core.js"));
+  assert(deploymentScripts.includes("app.js"));
+  assert(deploymentScripts.indexOf("core.js") < deploymentScripts.indexOf("app.js"));
+  assert(deploymentStyles.includes("style.css"));
+
+  for (const asset of [...deploymentScripts, ...deploymentStyles]) {
+    assert(!/^(https?:)?\/\//i.test(asset), `Unexpected remote asset: ${asset}`);
+    assert(!asset.startsWith("/"), `Asset must remain relative: ${asset}`);
+    assert(fs.existsSync(asset), `Missing deployment asset: ${asset}`);
+  }
+
+  assert.match(deploymentHtml, /<meta name="viewport"/i);
+  assert.match(deploymentHtml, /<html lang="en">/i);
+  assert.match(deploymentHtml, /<title>US Bulk DNC Checker<\/title>/i);
+
+  console.log("PASS: static deployment shell references valid local assets in safe order");
   console.log("PASS: results UI explicitly distinguishes no-match from call clearance");
   console.log("PASS: every exported screening classification explicitly denies call clearance");
   console.log("PASS: preflight panel renders actual line breaks");

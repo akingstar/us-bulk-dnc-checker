@@ -167,3 +167,9 @@ node tests/test.js
 - The Results panel labels the outcome `No match in loaded lists`, not simply `No match`.
 - The Results panel explains that exported permission status is `NOT_ESTABLISHED_BY_DNC_CHECKER`.
 - Completion messages repeat that a no-match outcome is not call clearance.
+
+## Part 22 static deployment checks
+
+- Regression tests verify the HTML entry point, viewport metadata, local CSS/JS assets, and script loading order.
+- The app shell is expected to load local assets without a remote CDN dependency.
+- Run the Node regression suite before publishing changes.
