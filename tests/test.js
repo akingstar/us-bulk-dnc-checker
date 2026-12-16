@@ -19,6 +19,16 @@ async function main() {
   );
   assert.equal(parsed.records.length, 2);
   assert.equal(parsed.records[0].name, "Smith, John");
+  assert.equal(Object.getPrototypeOf(parsed.records[0]), null);
+  assert.throws(() => C.parseCSV('phone\n"unterminated'),
+    /unterminated quoted field/i);
+  assert.throws(() => C.parseCSV("__proto__\nvalue"),
+    /unsafe column header/i);
+  assert.throws(() => C.parseCSV("phone,PHONE\n1,2"),
+    /duplicate column headers/i);
+  assert.throws(() => C.parseCSV("phone\n1\n2", 1),
+    /row limit exceeded/i);
+  assert.equal(C.parseCSV("phone\n1\n2", 2).records.length, 2);
   assert.equal(C.findPhoneColumn(parsed.headers), "phone");
 
   const smart = C.findPhoneColumn(
@@ -204,6 +214,8 @@ async function main() {
   console.log("PASS: incomplete dataset freshness requires review");
   console.log("PASS: phone normalization");
   console.log("PASS: quoted CSV parsing");
+  console.log("PASS: malformed, unsafe and duplicate CSV headers rejected");
+  console.log("PASS: CSV row limits and safe record objects");
   console.log("PASS: improved phone-column detection");
   console.log("PASS: client-tagged suppression matching");
   console.log("PASS: duplicates and invalid-phone classification");

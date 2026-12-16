@@ -58,6 +58,10 @@ function refreshDatabaseInfo() {
 }
 
 function readFile(file) {
+  const maxBytes = 25 * 1024 * 1024;
+  if (!file || file.size > maxBytes)
+    return Promise.reject(new Error("CSV file exceeds the 25 MB limit"));
+
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -88,8 +92,8 @@ $("leads").addEventListener("change", async e => {
     if (detected) select.value = detected;
     $("status").textContent =
       `${leadData.records.length.toLocaleString()} lead rows loaded.`;
-  } catch {
-    $("status").textContent = "Could not read lead CSV.";
+  } catch (error) {
+    $("status").textContent = error.message || "Could not read lead CSV.";
   }
 });
 
@@ -140,8 +144,9 @@ $("lists").addEventListener("change", async e => {
     $("listInfo").textContent =
       `${listData.length} dataset(s) imported for client "${client}". ` +
       qualitySummary.join(" | ");
-  } catch {
-    $("listInfo").textContent = "A suppression CSV could not be read.";
+  } catch (error) {
+    $("listInfo").textContent =
+      error.message || "A suppression CSV could not be read.";
   }
 });
 

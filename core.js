@@ -9,7 +9,9 @@
     return digits;
   }
 
-  function parseCSV(input) {
+  function parseCSV(input, maxRows = 1000000) {
+    const limit = Number.isSafeInteger(maxRows) && maxRows > 0
+      ? maxRows : 1000000;
     const rows = [];
     let row = [], field = "", quoted = false;
     const s = String(input ?? "").replace(/^\uFEFF/, "");
@@ -23,17 +25,32 @@
         else field += c;
       } else if (c === '"') quoted = true;
       else if (c === ",") { row.push(field); field = ""; }
-      else if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
-      else if (c !== "\r") field += c;
+      else if (c === "\n") {
+        row.push(field); rows.push(row); row = []; field = "";
+        if (rows.length > limit + 1)
+          throw new Error("CSV row limit exceeded");
+      } else if (c !== "\r") field += c;
     }
+
+    if (quoted) throw new Error("CSV has an unterminated quoted field");
 
     row.push(field);
     if (row.some(v => v !== "")) rows.push(row);
+    if (rows.length > limit + 1)
+      throw new Error("CSV row limit exceeded");
     if (!rows.length) return { headers: [], records: [] };
 
     const headers = rows.shift().map(v => v.trim());
+    const forbidden = new Set(["__proto__", "prototype", "constructor"]);
+    const normalized = headers.map(h => h.toLowerCase());
+
+    if (headers.some(h => !h || forbidden.has(h)))
+      throw new Error("CSV contains a blank or unsafe column header");
+    if (new Set(normalized).size !== normalized.length)
+      throw new Error("CSV contains duplicate column headers");
+
     const records = rows.filter(r => r.some(v => v !== "")).map(r => {
-      const obj = {};
+      const obj = Object.create(null);
       headers.forEach((h, i) => obj[h] = r[i] ?? "");
       return obj;
     });

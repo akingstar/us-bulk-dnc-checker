@@ -61,3 +61,10 @@ node tests/test.js
 - Quality counts are recalculated when a database backup is restored.
 - Screening audit JSON includes a dataset quality summary.
 - Quality statistics describe only the uploaded file. They do not prove official registry coverage, authorization, consent, or legal permission to call.
+
+## Part 07 CSV import safeguards
+
+- CSV imports are limited to 25 MB per file and 1,000,000 data rows.
+- Unterminated quoted fields, blank headers, unsafe object-property headers, and duplicate headers are rejected.
+- Parsed CSV records use null-prototype objects to avoid special object-property behavior.
+- These limits protect local browser resources; they do not validate the legal authority or completeness of an imported dataset.
