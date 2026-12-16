@@ -384,6 +384,46 @@ async function main() {
   assert.equal(wrapped.valid, true);
   assert.equal(C.validateDatabase(JSON.parse('{"__proto__":[]}')).valid, false);
 
+
+  const auditSample = {
+    screeningTimeUTC: "2026-12-16T00:00:00.000Z",
+    client: "Client A",
+    input: { fileName: "leads.csv", rows: 10, phoneColumn: "phone" },
+    datasets: [{
+      fileName: "authorized.csv",
+      phoneColumn: "number",
+      rows: 500,
+      freshnessStatus: "CURRENT_REVIEW_DATE_SET",
+      metadata: { notes: "must not be retained" },
+      phone: "2025550100"
+    }],
+    results: {
+      total: 10, matches: 2, noMatchInLoadedLists: 5,
+      reviewRequired: 2, duplicates: 1
+    },
+    elapsedMilliseconds: 25,
+    leadPhone: "2025550100"
+  };
+
+  const auditSummary = C.summarizeAudit(auditSample);
+  assert.equal(auditSummary.valid, true);
+  assert.equal(auditSummary.entry.client, "Client A");
+  assert.equal(auditSummary.entry.results.matches, 2);
+  assert.equal(Object.hasOwn(auditSummary.entry, "leadPhone"), false);
+  assert.equal(Object.hasOwn(auditSummary.entry.datasets[0], "metadata"), false);
+  assert.equal(JSON.stringify(auditSummary.entry).includes("2025550100"), false);
+
+  const auditHistory = C.appendAuditHistory([], auditSample, 2);
+  assert.equal(auditHistory.valid, true);
+  assert.equal(auditHistory.history.length, 1);
+  const auditHistory2 = C.appendAuditHistory(auditHistory.history, auditSample, 2);
+  const auditHistory3 = C.appendAuditHistory(auditHistory2.history, auditSample, 2);
+  assert.equal(auditHistory3.history.length, 2);
+  assert.equal(C.appendAuditHistory([], auditSample, 0).valid, false);
+  assert.equal(C.appendAuditHistory({}, auditSample).valid, false);
+  assert.equal(C.summarizeAudit({}).valid, false);
+
+  console.log("PASS: local audit history is bounded and excludes phone data");
   console.log("PASS: dataset quality counts and normalized duplicates");
   console.log("PASS: empty dataset quality handled safely");
   console.log("PASS: database backup schema and version validation");

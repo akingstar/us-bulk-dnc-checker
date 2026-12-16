@@ -124,3 +124,12 @@ node tests/test.js
 - Other clients are preserved, and the operation builds a validated candidate database without mutating the original.
 - If browser storage cannot save the deletion, the previous in-memory database is restored.
 - Export a client-only backup before deletion if the data may be needed later. Previously downloaded backup files are not erased.
+
+## Part 15 local screening audit history
+
+- Successful screening runs save a local summary in this browser, with a maximum of 100 records.
+- The summary includes the client, input filename, selected phone column, dataset names and row counts, aggregate outcomes, and elapsed time.
+- Audit history deliberately excludes lead phone numbers, imported lead rows, dataset source notes, and suppression phone data.
+- Export the local audit history as JSON or clear it from the Results panel.
+- Browser storage can be cleared by the device or browser. Export records you need to retain.
+- Audit history documents local screening activity only; it is not proof of complete registry coverage, consent, or legal permission to call.

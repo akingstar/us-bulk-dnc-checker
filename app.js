@@ -1,9 +1,40 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const DB_KEY = "usBulkDncChecker.clients.v2";
+const AUDIT_KEY = "usBulkDncChecker.auditHistory.v1";
 let leadData = null;
 let listData = [];
 let database = loadDatabase();
+let auditHistory = loadAuditHistory();
+
+function loadAuditHistory() {
+  try {
+    const value = JSON.parse(localStorage.getItem(AUDIT_KEY) || "[]");
+    return Array.isArray(value) ? value.slice(-100) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveAuditHistory(candidate) {
+  try {
+    localStorage.setItem(AUDIT_KEY, JSON.stringify(candidate));
+    auditHistory = candidate;
+    refreshAuditHistoryInfo();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function refreshAuditHistoryInfo() {
+  const node = $("auditHistoryInfo");
+  if (node) {
+    node.textContent =
+      `${auditHistory.length} local audit record(s) saved. Maximum: 100.`;
+  }
+}
+
 
 function loadDatabase() {
   try {
@@ -203,6 +234,50 @@ function downloadAudit(name, audit) {
   a.textContent = `Download ${name}`;
   $("downloads").appendChild(a);
 }
+
+
+function exportAuditHistory() {
+  const blob = new Blob([JSON.stringify({
+    application: "US Bulk DNC Checker",
+    exportTimeUTC: new Date().toISOString(),
+    recordCount: auditHistory.length,
+    records: auditHistory,
+    note: "Local screening summaries only. No lead phone numbers are included. This is not legal clearance to call."
+  }, null, 2)], { type: "application/json" });
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "DNC_LOCAL_AUDIT_HISTORY.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$("exportAuditHistory").addEventListener("click", () => {
+  exportAuditHistory();
+  $("status").textContent = "Local audit history export created.";
+});
+
+$("clearAuditHistory").addEventListener("click", () => {
+  if (!auditHistory.length) {
+    $("status").textContent = "There is no saved audit history to clear.";
+    return;
+  }
+
+  if (!confirm(
+    `Permanently clear all ${auditHistory.length} local audit record(s)? ` +
+    "Export the history first if you may need it."
+  )) return;
+
+  try {
+    localStorage.removeItem(AUDIT_KEY);
+    auditHistory = [];
+    refreshAuditHistoryInfo();
+    $("status").textContent = "Local audit history cleared.";
+  } catch {
+    $("status").textContent = "Could not clear audit history from browser storage.";
+  }
+});
 
 function downloadCSV(name, rows, originalHeaders = []) {
   const extra = ["NORMALIZED_PHONE", "CHECK_STATUS", "MATCHED_LISTS"];
@@ -534,11 +609,17 @@ $("run").addEventListener("click", async () => {
         + " Dataset review-by dates are user reminders, not official expiry dates."
     };
     downloadAudit(`${prefix}_SCREENING_AUDIT.json`, audit);
+    const historyUpdate = DNCCore.appendAuditHistory(auditHistory, audit, 100);
+    const historySaved = historyUpdate.valid &&
+      saveAuditHistory(historyUpdate.history);
+
 
     $("status").textContent =
       `Completed ${result.fullReport.length.toLocaleString()} rows in ${elapsed} ms. ` +
       `${result.duplicates.length} duplicates. Client: ${client}. ` +
-      "Check dataset coverage before calling.";
+      "Check dataset coverage before calling. " +
+      (historySaved ? "Audit history saved locally." :
+        "Audit history could not be saved; download the audit report.");
   } catch {
     $("status").textContent = "Screening failed. Check the CSV and try again.";
   } finally {
@@ -549,3 +630,4 @@ $("run").addEventListener("click", async () => {
 refreshClients();
 listData = database[$("clientFilter").value] || [];
 refreshDatasetOptions();
+refreshAuditHistoryInfo();

@@ -461,6 +461,85 @@
     };
   }
 
+
+  // Keep a minimal local audit summary; never retain lead phone numbers or
+  // dataset rows, source notes, or other imported record contents.
+  function summarizeAudit(audit) {
+    if (!audit || typeof audit !== "object" || Array.isArray(audit))
+      return { valid: false, errors: ["Invalid audit record"], entry: null };
+
+    const nonNegative = value =>
+      Number.isSafeInteger(value) && value >= 0;
+    const input = audit.input || {};
+    const results = audit.results || {};
+
+    if (typeof audit.screeningTimeUTC !== "string" ||
+        !audit.screeningTimeUTC.trim() ||
+        !validateClientName(audit.client).valid ||
+        !nonNegative(input.rows) ||
+        typeof input.fileName !== "string" ||
+        typeof input.phoneColumn !== "string" ||
+        !nonNegative(results.total) ||
+        !nonNegative(results.matches) ||
+        !nonNegative(results.noMatchInLoadedLists) ||
+        !nonNegative(results.reviewRequired) ||
+        !nonNegative(results.duplicates) ||
+        !nonNegative(audit.elapsedMilliseconds)) {
+      return { valid: false, errors: ["Audit summary fields are invalid"], entry: null };
+    }
+
+    const datasets = Array.isArray(audit.datasets)
+      ? audit.datasets.map(item => ({
+          fileName: String(item.fileName || "").slice(0, 255),
+          phoneColumn: String(item.phoneColumn || "").slice(0, 128),
+          rows: nonNegative(item.rows) ? item.rows : 0,
+          freshnessStatus: String(item.freshnessStatus || "").slice(0, 64)
+        }))
+      : [];
+
+    return {
+      valid: true,
+      errors: [],
+      entry: {
+        screeningTimeUTC: audit.screeningTimeUTC.slice(0, 64),
+        client: validateClientName(audit.client).name,
+        input: {
+          fileName: input.fileName.slice(0, 255),
+          rows: input.rows,
+          phoneColumn: input.phoneColumn.slice(0, 128)
+        },
+        datasets,
+        results: {
+          total: results.total,
+          matches: results.matches,
+          noMatchInLoadedLists: results.noMatchInLoadedLists,
+          reviewRequired: results.reviewRequired,
+          duplicates: results.duplicates
+        },
+        elapsedMilliseconds: audit.elapsedMilliseconds
+      }
+    };
+  }
+
+  function appendAuditHistory(history, audit, maxEntries = 100) {
+    if (!Array.isArray(history))
+      return { valid: false, errors: ["Audit history must be an array"], history: [] };
+
+    if (!Number.isSafeInteger(maxEntries) || maxEntries < 1 || maxEntries > 500)
+      return { valid: false, errors: ["Audit history limit must be 1 to 500"], history: [] };
+
+    const summary = summarizeAudit(audit);
+    if (!summary.valid)
+      return { valid: false, errors: summary.errors, history: [] };
+
+    return {
+      valid: true,
+      errors: [],
+      entry: summary.entry,
+      history: [...history, summary.entry].slice(-maxEntries)
+    };
+  }
+
   function createOutput() {
     return { match: [], noMatch: [], review: [], duplicates: [], fullReport: [] };
   }
@@ -653,7 +732,7 @@
   const api = {
     normalizePhone, validateClientName, upsertClientDatasets, removeClient, removeClientDataset, exportClientDatabase, restoreClientDatabase, parseCSV, findPhoneColumn,
     scrub, scrubAsync, makeIndexes, safeCSVValue, datasetFreshness,
-    validateDatabase, inspectDataset
+    validateDatabase, inspectDataset, summarizeAudit, appendAuditHistory
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.DNCCore = api;
