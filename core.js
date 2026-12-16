@@ -542,6 +542,70 @@
 
 
 
+
+  function evaluateScreeningPreflight(lists) {
+    if (!Array.isArray(lists))
+      return {
+        valid: false,
+        status: "INVALID",
+        datasetCount: 0,
+        warnings: ["Suppression dataset selection is invalid."]
+      };
+
+    const warnings = [];
+    let incompleteMetadata = 0;
+    let overdueMetadata = 0;
+    let emptyDatasets = 0;
+    let uniqueNumbers = 0;
+
+    if (!lists.length)
+      warnings.push("No suppression datasets are loaded for this client.");
+
+    for (const item of lists) {
+      if (!item || typeof item !== "object" ||
+          !Array.isArray(item.rows) || typeof item.column !== "string") {
+        warnings.push("A selected dataset has an invalid structure.");
+        continue;
+      }
+
+      const freshness = datasetFreshness(item.metadata || {});
+      if (freshness === "METADATA_INCOMPLETE") incompleteMetadata++;
+      if (freshness === "REVIEW_OVERDUE") overdueMetadata++;
+
+      const quality = inspectDataset(item.rows, item.column);
+      uniqueNumbers += quality.uniquePhones;
+      if (!quality.uniquePhones) emptyDatasets++;
+    }
+
+    if (incompleteMetadata)
+      warnings.push(`${incompleteMetadata} dataset(s) have incomplete source or review metadata.`);
+    if (overdueMetadata)
+      warnings.push(`${overdueMetadata} dataset(s) have a review-by date that has passed.`);
+    if (emptyDatasets)
+      warnings.push(`${emptyDatasets} dataset(s) contain no valid unique phone numbers.`);
+
+    warnings.push(
+      "Loaded datasets do not prove complete federal, state, or other registry coverage."
+    );
+    warnings.push(
+      "Verify documented consent, applicable calling restrictions, and required registry checks before dialing."
+    );
+    warnings.push(
+      "NO_MATCH_IN_LOADED_LISTS is not legal clearance or permission to call."
+    );
+
+    return {
+      valid: true,
+      status: warnings.length > 3 ? "REVIEW_REQUIRED" : "WARNINGS",
+      datasetCount: lists.length,
+      incompleteMetadata,
+      overdueMetadata,
+      emptyDatasets,
+      uniqueNumbers,
+      warnings
+    };
+  }
+
   function createScreeningSnapshot(leadData, column, client, lists, fileName) {
     if (!leadData || typeof leadData !== "object" ||
         !Array.isArray(leadData.records) ||
@@ -791,7 +855,7 @@
   const api = {
     normalizePhone, validateClientName, upsertClientDatasets, removeClient, removeClientDataset, exportClientDatabase, restoreClientDatabase, parseCSV, findPhoneColumn,
     scrub, scrubAsync, makeIndexes, safeCSVValue, datasetFreshness,
-    validateDatabase, inspectDataset, summarizeAudit, appendAuditHistory, validateAuditHistory, createScreeningSnapshot
+    validateDatabase, inspectDataset, summarizeAudit, appendAuditHistory, validateAuditHistory, createScreeningSnapshot, evaluateScreeningPreflight
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.DNCCore = api;

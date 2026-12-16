@@ -96,6 +96,27 @@ function refreshClients() {
   refreshDatabaseInfo();
 }
 
+function refreshScreeningPreflight() {
+  const node = $("preflightInfo");
+  if (!node) return;
+
+  const client = $("clientFilter").value || "Default";
+  const lists = database[client] || [];
+  const result = DNCCore.evaluateScreeningPreflight(lists);
+
+  if (!result.valid) {
+    node.textContent = "Preflight unavailable: selected datasets are invalid.";
+    return;
+  }
+
+  const lines = [
+    `Preflight for ${client}: ${result.datasetCount} local dataset(s), ` +
+      `${result.uniqueNumbers.toLocaleString()} unique valid number(s).`,
+    ...result.warnings.map(message => `WARNING: ${message}`)
+  ];
+  node.textContent = lines.join("\\n");
+}
+
 function refreshDatasetOptions() {
   const select = $("datasetToDelete");
   const selectedClient = $("clientFilter").value;
@@ -120,6 +141,7 @@ function refreshDatasetOptions() {
   }
 
   $("deleteDataset").disabled = !datasets.length;
+  refreshScreeningPreflight();
 }
 
 function refreshDatabaseInfo() {

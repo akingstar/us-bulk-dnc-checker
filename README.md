@@ -147,3 +147,11 @@ node tests/test.js
 - Each screening run captures its lead records, headers, filename, phone column, client, and selected dataset references before asynchronous processing begins.
 - Result CSVs and the screening audit use that captured run context rather than rereading the current lead-file selection after processing.
 - The snapshot does not copy or upload phone data; screening remains local in the browser.
+
+## Part 18 screening compliance preflight
+
+- The selected client's local suppression datasets are checked before screening.
+- The app warns about missing datasets, incomplete source/review metadata, overdue review reminders, and datasets with no valid unique phone numbers.
+- The preflight also warns that locally loaded datasets do not prove complete federal or state registry coverage.
+- Verify documented consent and applicable calling restrictions independently before dialing.
+- Preflight is a warning tool, not a legal determination, registry connection, or authorization to call. `NO_MATCH_IN_LOADED_LISTS` is never legal clearance.

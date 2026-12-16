@@ -496,6 +496,53 @@ async function main() {
   assert.equal(C.createScreeningSnapshot(snapshotLeads, "phone", "", [], "x.csv").valid, false);
   assert.equal(C.createScreeningSnapshot(snapshotLeads, "phone", "Client A", null, "x.csv").valid, false);
 
+
+  const noListsPreflight = C.evaluateScreeningPreflight([]);
+  assert.equal(noListsPreflight.valid, true);
+  assert.equal(noListsPreflight.datasetCount, 0);
+  assert(noListsPreflight.warnings.some(x => x.includes("No suppression datasets")));
+  assert(noListsPreflight.warnings.some(x => x.includes("complete federal")));
+  assert(noListsPreflight.warnings.some(x => x.includes("consent")));
+  assert(noListsPreflight.warnings.some(x => x.includes("not legal clearance")));
+
+  const preflightLists = [
+    {
+      name: "Missing metadata",
+      column: "phone",
+      rows: [{ phone: "2025550100" }],
+      metadata: {}
+    },
+    {
+      name: "Overdue metadata",
+      column: "phone",
+      rows: [{ phone: "2025550101" }],
+      metadata: {
+        sourceName: "Test source",
+        sourceType: "Official",
+        jurisdiction: "US",
+        effectiveDate: "2025-01-01",
+        reviewBy: "2025-01-02"
+      }
+    },
+    {
+      name: "Empty numbers",
+      column: "phone",
+      rows: [{ phone: "bad" }],
+      metadata: {}
+    }
+  ];
+  const preflight = C.evaluateScreeningPreflight(preflightLists);
+  assert.equal(preflight.valid, true);
+  assert.equal(preflight.datasetCount, 3);
+  assert.equal(preflight.incompleteMetadata, 2);
+  assert.equal(preflight.overdueMetadata, 1);
+  assert.equal(preflight.emptyDatasets, 1);
+  assert.equal(preflight.uniqueNumbers, 2);
+  assert(preflight.warnings.some(x => x.includes("review-by date")));
+  assert(preflight.warnings.some(x => x.includes("no valid unique")));
+  assert.equal(C.evaluateScreeningPreflight(null).valid, false);
+
+  console.log("PASS: screening preflight flags missing and stale datasets without granting clearance");
   console.log("PASS: screening snapshot preserves the exact run inputs");
   console.log("PASS: validated audit history rejects unsafe fields and corrupt records");
   console.log("PASS: local audit history is bounded and excludes phone data");
