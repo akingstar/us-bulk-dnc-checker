@@ -68,3 +68,10 @@ node tests/test.js
 - Unterminated quoted fields, blank headers, unsafe object-property headers, and duplicate headers are rejected.
 - Parsed CSV records use null-prototype objects to avoid special object-property behavior.
 - These limits protect local browser resources; they do not validate the legal authority or completeness of an imported dataset.
+
+## Part 08 strict CSV structure
+
+- Every non-empty data row must contain exactly the same number of fields as the header.
+- Quotes must begin at the start of a field; characters after a closing quote are rejected.
+- Properly quoted commas and multiline fields remain supported.
+- A malformed row rejects the entire CSV import rather than silently dropping or shifting values.

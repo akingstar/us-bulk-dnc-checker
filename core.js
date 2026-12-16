@@ -13,34 +13,74 @@
     const limit = Number.isSafeInteger(maxRows) && maxRows > 0
       ? maxRows : 1000000;
     const rows = [];
-    let row = [], field = "", quoted = false;
+    let row = [], field = "", quoted = false, afterQuote = false;
     const s = String(input ?? "").replace(/^\uFEFF/, "");
+
+    function finishRow() {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = "";
+      afterQuote = false;
+    }
 
     for (let i = 0; i < s.length; i++) {
       const c = s[i];
+
       if (quoted) {
         if (c === '"' && s[i + 1] === '"') {
-          field += '"'; i++;
-        } else if (c === '"') quoted = false;
-        else field += c;
-      } else if (c === '"') quoted = true;
-      else if (c === ",") { row.push(field); field = ""; }
-      else if (c === "\n") {
-        row.push(field); rows.push(row); row = []; field = "";
-        if (rows.length > limit + 1)
-          throw new Error("CSV row limit exceeded");
-      } else if (c !== "\r") field += c;
+          field += '"';
+          i++;
+        } else if (c === '"') {
+          quoted = false;
+          afterQuote = true;
+        } else {
+          field += c;
+        }
+        continue;
+      }
+
+      if (afterQuote) {
+        if (c === ",") {
+          row.push(field);
+          field = "";
+          afterQuote = false;
+        } else if (c === "\n" || c === "\r") {
+          if (c === "\r" && s[i + 1] === "\n") i++;
+          finishRow();
+        } else {
+          throw new Error("CSV has unexpected characters after a closing quote");
+        }
+        continue;
+      }
+
+      if (c === '"') {
+        if (field !== "")
+          throw new Error("CSV quote must begin at the start of a field");
+        quoted = true;
+      } else if (c === ",") {
+        row.push(field);
+        field = "";
+      } else if (c === "\n" || c === "\r") {
+        if (c === "\r" && s[i + 1] === "\n") i++;
+        finishRow();
+      } else {
+        field += c;
+      }
     }
 
     if (quoted) throw new Error("CSV has an unterminated quoted field");
 
     row.push(field);
     if (row.some(v => v !== "")) rows.push(row);
-    if (rows.length > limit + 1)
-      throw new Error("CSV row limit exceeded");
     if (!rows.length) return { headers: [], records: [] };
 
     const headers = rows.shift().map(v => v.trim());
+    const dataRows = rows.filter(r => r.some(v => v !== ""));
+
+    if (dataRows.length > limit)
+      throw new Error("CSV row limit exceeded");
+
     const forbidden = new Set(["__proto__", "prototype", "constructor"]);
     const normalized = headers.map(h => h.toLowerCase());
 
@@ -49,11 +89,17 @@
     if (new Set(normalized).size !== normalized.length)
       throw new Error("CSV contains duplicate column headers");
 
-    const records = rows.filter(r => r.some(v => v !== "")).map(r => {
+    const records = dataRows.map((values, index) => {
+      if (values.length !== headers.length) {
+        throw new Error(
+          `CSV row ${index + 2} has ${values.length} columns; expected ${headers.length}`
+        );
+      }
       const obj = Object.create(null);
-      headers.forEach((h, i) => obj[h] = r[i] ?? "");
+      headers.forEach((h, i) => { obj[h] = values[i]; });
       return obj;
     });
+
     return { headers, records };
   }
 

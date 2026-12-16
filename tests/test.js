@@ -20,6 +20,18 @@ async function main() {
   assert.equal(parsed.records.length, 2);
   assert.equal(parsed.records[0].name, "Smith, John");
   assert.equal(Object.getPrototypeOf(parsed.records[0]), null);
+  assert.throws(() => C.parseCSV('phone\n20"2'),
+    /quote must begin at the start of a field/i);
+  assert.throws(() => C.parseCSV('phone\n"202"x'),
+    /unexpected characters after a closing quote/i);
+  assert.throws(() => C.parseCSV("phone,name\n2025550100"),
+    /expected 2/i);
+  assert.throws(() => C.parseCSV("phone,name\n2025550100,Alice,Extra"),
+    /expected 2/i);
+  const multiline = C.parseCSV('phone,note\n2025550100,"first line\nsecond line"\n');
+  assert.equal(multiline.records[0].note, "first line\nsecond line");
+  const crlf = C.parseCSV("phone,name\r\n2025550100,Alice\r\n");
+  assert.equal(crlf.records.length, 1);
   assert.throws(() => C.parseCSV('phone\n"unterminated'),
     /unterminated quoted field/i);
   assert.throws(() => C.parseCSV("__proto__\nvalue"),
@@ -214,6 +226,7 @@ async function main() {
   console.log("PASS: incomplete dataset freshness requires review");
   console.log("PASS: phone normalization");
   console.log("PASS: quoted CSV parsing");
+  console.log("PASS: strict CSV quotes, multiline fields and row widths");
   console.log("PASS: malformed, unsafe and duplicate CSV headers rejected");
   console.log("PASS: CSV row limits and safe record objects");
   console.log("PASS: improved phone-column detection");
