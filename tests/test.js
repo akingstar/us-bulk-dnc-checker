@@ -1,5 +1,6 @@
 "use strict";
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const C = require("../core.js");
 
 async function main() {
@@ -542,6 +543,14 @@ async function main() {
   assert(preflight.warnings.some(x => x.includes("no valid unique")));
   assert.equal(C.evaluateScreeningPreflight(null).valid, false);
 
+
+  const appSource = fs.readFileSync("app.js", "utf8");
+  const styleSource = fs.readFileSync("style.css", "utf8");
+  assert.match(appSource, /lines\.join\("\\n"\)/);
+  assert.doesNotMatch(appSource, /lines\.join\("\\\\n"\)/);
+  assert.match(styleSource, /#preflightInfo\s*\{[^}]*white-space:\s*pre-line/s);
+
+  console.log("PASS: preflight panel renders actual line breaks");
   console.log("PASS: screening preflight flags missing and stale datasets without granting clearance");
   console.log("PASS: screening snapshot preserves the exact run inputs");
   console.log("PASS: validated audit history rejects unsafe fields and corrupt records");

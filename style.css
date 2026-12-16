@@ -56,3 +56,8 @@ button:disabled {
 #sourceName, #jurisdiction, #effectiveDate, #reviewBy, #sourceNotes {
   margin-bottom: 14px;
 }
+
+#preflightInfo {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

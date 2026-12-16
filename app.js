@@ -114,7 +114,7 @@ function refreshScreeningPreflight() {
       `${result.uniqueNumbers.toLocaleString()} unique valid number(s).`,
     ...result.warnings.map(message => `WARNING: ${message}`)
   ];
-  node.textContent = lines.join("\\n");
+  node.textContent = lines.join("\n");
 }
 
 function refreshDatasetOptions() {
