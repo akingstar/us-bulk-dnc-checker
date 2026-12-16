@@ -540,6 +540,34 @@
     };
   }
 
+
+  function validateAuditHistory(history, maxEntries = 100) {
+    if (!Array.isArray(history))
+      return { valid: false, errors: ["Audit history must be an array"], history: [] };
+
+    if (!Number.isSafeInteger(maxEntries) || maxEntries < 1 || maxEntries > 500)
+      return { valid: false, errors: ["Audit history limit must be 1 to 500"], history: [] };
+
+    if (history.length > 10000)
+      return { valid: false, errors: ["Audit history exceeds the safety limit"], history: [] };
+
+    const clean = [];
+    let rejected = 0;
+
+    for (const item of history) {
+      const result = summarizeAudit(item);
+      if (result.valid) clean.push(result.entry);
+      else rejected++;
+    }
+
+    return {
+      valid: true,
+      errors: [],
+      rejected,
+      history: clean.slice(-maxEntries)
+    };
+  }
+
   function createOutput() {
     return { match: [], noMatch: [], review: [], duplicates: [], fullReport: [] };
   }
@@ -732,7 +760,7 @@
   const api = {
     normalizePhone, validateClientName, upsertClientDatasets, removeClient, removeClientDataset, exportClientDatabase, restoreClientDatabase, parseCSV, findPhoneColumn,
     scrub, scrubAsync, makeIndexes, safeCSVValue, datasetFreshness,
-    validateDatabase, inspectDataset, summarizeAudit, appendAuditHistory
+    validateDatabase, inspectDataset, summarizeAudit, appendAuditHistory, validateAuditHistory
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.DNCCore = api;

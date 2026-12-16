@@ -10,7 +10,14 @@ let auditHistory = loadAuditHistory();
 function loadAuditHistory() {
   try {
     const value = JSON.parse(localStorage.getItem(AUDIT_KEY) || "[]");
-    return Array.isArray(value) ? value.slice(-100) : [];
+    const checked = DNCCore.validateAuditHistory(value, 100);
+    if (!checked.valid) {
+      console.warn("Stored audit history rejected:", checked.errors);
+      return [];
+    }
+    if (checked.rejected)
+      console.warn(`Discarded ${checked.rejected} invalid audit record(s).`);
+    return checked.history;
   } catch {
     return [];
   }
@@ -18,8 +25,10 @@ function loadAuditHistory() {
 
 function saveAuditHistory(candidate) {
   try {
-    localStorage.setItem(AUDIT_KEY, JSON.stringify(candidate));
-    auditHistory = candidate;
+    const checked = DNCCore.validateAuditHistory(candidate, 100);
+    if (!checked.valid) return false;
+    localStorage.setItem(AUDIT_KEY, JSON.stringify(checked.history));
+    auditHistory = checked.history;
     refreshAuditHistoryInfo();
     return true;
   } catch {
@@ -237,12 +246,19 @@ function downloadAudit(name, audit) {
 
 
 function exportAuditHistory() {
+  const checked = DNCCore.validateAuditHistory(auditHistory, 100);
+  if (!checked.valid) {
+    $("status").textContent = "Audit history validation failed; export cancelled.";
+    return;
+  }
+
+  const records = checked.history;
   const blob = new Blob([JSON.stringify({
     application: "US Bulk DNC Checker",
     exportTimeUTC: new Date().toISOString(),
-    recordCount: auditHistory.length,
-    records: auditHistory,
-    note: "Local screening summaries only. No lead phone numbers are included. This is not legal clearance to call."
+    recordCount: records.length,
+    records,
+    note: "Validated local screening summaries only. Lead phone numbers and unapproved fields are excluded. This is not legal clearance to call."
   }, null, 2)], { type: "application/json" });
 
   const url = URL.createObjectURL(blob);

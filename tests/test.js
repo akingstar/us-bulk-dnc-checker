@@ -423,6 +423,52 @@ async function main() {
   assert.equal(C.appendAuditHistory({}, auditSample).valid, false);
   assert.equal(C.summarizeAudit({}).valid, false);
 
+
+  const unsafeHistory = [
+    auditSample,
+    {
+      ...auditSample,
+      leadPhone: "2025550199",
+      datasets: [{
+        fileName: "private.csv",
+        phoneColumn: "phone",
+        rows: 2,
+        freshnessStatus: "CURRENT_REVIEW_DATE_SET",
+        phone: "2025550199",
+        secret: "must not survive"
+      }]
+    },
+    { invalid: true }
+  ];
+
+  const validatedHistory = C.validateAuditHistory(unsafeHistory, 100);
+  assert.equal(validatedHistory.valid, true);
+  assert.equal(validatedHistory.history.length, 2);
+  assert.equal(validatedHistory.rejected, 1);
+  assert.equal(
+    JSON.stringify(validatedHistory.history).includes("2025550199"),
+    false
+  );
+  assert.equal(
+    JSON.stringify(validatedHistory.history).includes("must not survive"),
+    false
+  );
+  assert.equal(C.validateAuditHistory("not-an-array").valid, false);
+  assert.equal(C.validateAuditHistory([], 0).valid, false);
+  assert.equal(C.validateAuditHistory([], 501).valid, false);
+
+  const manyAudits = Array.from({ length: 120 }, (_, i) => ({
+    ...auditSample,
+    screeningTimeUTC: `2026-12-${String((i % 28) + 1).padStart(2, "0")}T00:00:00.000Z`,
+    input: { ...auditSample.input, fileName: `file-${i}.csv` }
+  }));
+  const boundedHistory = C.validateAuditHistory(manyAudits, 100);
+  assert.equal(boundedHistory.valid, true);
+  assert.equal(boundedHistory.history.length, 100);
+  assert.equal(boundedHistory.history[0].input.fileName, "file-20.csv");
+  assert.equal(boundedHistory.history[99].input.fileName, "file-119.csv");
+
+  console.log("PASS: validated audit history rejects unsafe fields and corrupt records");
   console.log("PASS: local audit history is bounded and excludes phone data");
   console.log("PASS: dataset quality counts and normalized duplicates");
   console.log("PASS: empty dataset quality handled safely");

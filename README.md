@@ -133,3 +133,11 @@ node tests/test.js
 - Export the local audit history as JSON or clear it from the Results panel.
 - Browser storage can be cleared by the device or browser. Export records you need to retain.
 - Audit history documents local screening activity only; it is not proof of complete registry coverage, consent, or legal permission to call.
+
+## Part 16 audit history integrity
+
+- Stored audit history is validated and sanitized whenever the app loads it.
+- Invalid records are discarded; approved fields are reconstructed rather than trusting stored objects.
+- Saving and exporting audit history repeat the validation step.
+- The newest 100 valid records are retained.
+- Unexpected fields such as lead phone numbers, imported rows, source notes, and arbitrary properties are excluded from sanitized history.
