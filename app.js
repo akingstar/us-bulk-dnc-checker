@@ -319,6 +319,60 @@ $("exportClientDatabase").addEventListener("click", () => {
     `(${database[client].length} dataset(s)). Keep this file secure.`;
 });
 
+$("importClientDatabase").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const targetClient = $("clientFilter").value;
+  const previous = database;
+
+  try {
+    if (file.size > 50 * 1024 * 1024)
+      throw new Error("Client backup exceeds 50 MB limit");
+
+    const backup = JSON.parse(await file.text());
+    const result = DNCCore.restoreClientDatabase(
+      database, backup, targetClient
+    );
+
+    if (!result.valid)
+      throw new Error(result.errors.join("; "));
+
+    if (!confirm(
+      `Replace all ${targetClient} datasets with ` +
+      `${result.datasetCount} dataset(s) from this backup? ` +
+      `Other clients will remain unchanged.`
+    )) {
+      $("status").textContent = "Client backup restore cancelled.";
+      return;
+    }
+
+    database = result.database;
+    if (!saveDatabase()) {
+      database = previous;
+      throw new Error(
+        "Browser storage could not save the restore. Existing data was preserved."
+      );
+    }
+
+    refreshClients();
+    $("clientFilter").value = targetClient;
+    listData = database[targetClient] || [];
+    refreshDatasetOptions();
+
+    $("status").textContent =
+      `Restored ${result.datasetCount} dataset(s) into "${targetClient}". ` +
+      "Other clients were not changed.";
+  } catch (error) {
+    database = previous;
+    $("status").textContent =
+      `Client backup rejected: ${error.message || "invalid backup"}. ` +
+      "Existing data was preserved.";
+  }
+
+  e.target.value = "";
+});
+
 $("importDatabase").addEventListener("change", async e => {
   const file = e.target.files[0];
   if (!file) return;

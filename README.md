@@ -106,3 +106,12 @@ node tests/test.js
 - Client-only backups use the same versioned format supported by the normal restore flow.
 - Keep backup files secure: they contain the selected client's suppression phone data.
 - Importing a client-only backup uses the existing all-or-nothing restore behavior; it does not merge automatically.
+
+## Part 13 client-only restore
+
+- A versioned backup containing exactly one client can be restored into the currently selected client.
+- The selected client's existing datasets are replaced only after browser confirmation.
+- Other clients remain unchanged; imported dataset ownership is reassigned to the selected target client.
+- Invalid, unsupported, empty, or multi-client backups are rejected.
+- If browser storage cannot save the restore, the previous in-memory database is preserved.
+- Restore runs locally in the browser. Backup files contain suppression phone data and must be kept secure.

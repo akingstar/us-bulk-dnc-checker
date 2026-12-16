@@ -102,6 +102,59 @@ async function main() {
   );
   assert.equal(Object.keys(deleteDb).length, 2);
 
+  const restoreTarget = {
+    "Client A": [
+      { name: "Old A", column: "phone", rows: [{ phone: "2025550111" }] }
+    ],
+    "Client B": [
+      { name: "Keep B", column: "phone", rows: [{ phone: "2025550222" }] }
+    ]
+  };
+  const restoreBackup = C.exportClientDatabase(
+    deleteDb, "Client A", "2026-12-16T00:00:00.000Z"
+  );
+  const restoredClient = C.restoreClientDatabase(
+    restoreTarget, restoreBackup.backup, "Client A"
+  );
+  assert.equal(restoredClient.valid, true);
+  assert.equal(restoredClient.datasetCount, 2);
+  assert.deepEqual(
+    restoredClient.database["Client A"].map(x => x.name),
+    ["List 1", "List 2"]
+  );
+  assert.equal(restoredClient.database["Client A"][0].client, "Client A");
+  assert.equal(restoredClient.database["Client B"][0].name, "Keep B");
+  assert.equal(restoreTarget["Client A"][0].name, "Old A");
+
+  const restoredToDifferentClient = C.restoreClientDatabase(
+    restoreTarget, restoreBackup.backup, "Client C"
+  );
+  assert.equal(restoredToDifferentClient.valid, true);
+  assert.equal(restoredToDifferentClient.database["Client C"][0].client, "Client C");
+  assert.equal(restoredToDifferentClient.database["Client B"][0].name, "Keep B");
+
+  assert.equal(
+    C.restoreClientDatabase(restoreTarget, restoreBackup.backup, "__proto__").valid,
+    false
+  );
+  assert.equal(
+    C.restoreClientDatabase(restoreTarget, { format: "bad", version: 1 }, "Client A").valid,
+    false
+  );
+  const multiClientBackup = {
+    format: "us-bulk-dnc-checker",
+    version: 1,
+    database: deleteDb
+  };
+  assert.equal(
+    C.restoreClientDatabase(restoreTarget, multiClientBackup, "Client A").valid,
+    false
+  );
+  assert.equal(
+    C.restoreClientDatabase(restoreTarget, restoreBackup.backup, "Client A").database["Client B"][0].name,
+    "Keep B"
+  );
+
   assert.equal(C.safeCSVValue("normal text"), "normal text");
   assert.equal(C.safeCSVValue("=1+1"), "'=1+1");
   assert.equal(C.safeCSVValue("  @SUM(A1:A2)"), "'  @SUM(A1:A2)");
@@ -323,6 +376,7 @@ async function main() {
   console.log("PASS: atomic dataset upsert, rollback safety and client isolation");
   console.log("PASS: dataset deletion is client-scoped and non-mutating");
   console.log("PASS: client-only backup excludes other clients and restores safely");
+  console.log("PASS: client-only restore preserves unrelated clients and validates ownership");
   console.log("PASS: phone normalization");
   console.log("PASS: quoted CSV parsing");
   console.log("PASS: strict CSV quotes, multiline fields and row widths");

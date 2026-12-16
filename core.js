@@ -360,6 +360,68 @@
     return { valid: true, removed, errors: [], database: result.database };
   }
 
+  // Restore exactly one client backup into a selected client.
+  // Other clients remain untouched; the selected client's datasets are replaced.
+  function restoreClientDatabase(database, backup, targetClient) {
+    const target = validateClientName(targetClient);
+    if (!target.valid)
+      return { valid: false, errors: [target.error], database: {} };
+
+    if (!backup || typeof backup !== "object" ||
+        backup.format !== "us-bulk-dnc-checker" || backup.version !== 1) {
+      return {
+        valid: false,
+        errors: ["A supported versioned client backup is required"],
+        database: {}
+      };
+    }
+
+    const incoming = validateDatabase(backup);
+    if (!incoming.valid)
+      return { valid: false, errors: incoming.errors, database: {} };
+
+    const sourceClients = Object.keys(incoming.database);
+    if (sourceClients.length !== 1 ||
+        !incoming.database[sourceClients[0]] ||
+        !incoming.database[sourceClients[0]].length) {
+      return {
+        valid: false,
+        errors: ["Backup must contain exactly one client with saved datasets"],
+        database: {}
+      };
+    }
+
+    const current = validateDatabase(database);
+    if (!current.valid)
+      return { valid: false, errors: current.errors, database: {} };
+
+    const candidate = Object.create(null);
+    for (const key of Object.keys(current.database))
+      candidate[key] = current.database[key].slice();
+
+    const source = incoming.database[sourceClients[0]];
+    candidate[target.name] = source.map(item => ({
+      name: item.name,
+      client: target.name,
+      column: item.column,
+      rows: item.rows,
+      metadata: item.metadata || {}
+    }));
+
+    const checked = validateDatabase(candidate);
+    if (!checked.valid)
+      return { valid: false, errors: checked.errors, database: {} };
+
+    return {
+      valid: true,
+      errors: [],
+      sourceClient: sourceClients[0],
+      targetClient: target.name,
+      datasetCount: candidate[target.name].length,
+      database: checked.database
+    };
+  }
+
   function createOutput() {
     return { match: [], noMatch: [], review: [], duplicates: [], fullReport: [] };
   }
@@ -550,7 +612,7 @@
   }
 
   const api = {
-    normalizePhone, validateClientName, upsertClientDatasets, removeClientDataset, exportClientDatabase, parseCSV, findPhoneColumn,
+    normalizePhone, validateClientName, upsertClientDatasets, removeClientDataset, exportClientDatabase, restoreClientDatabase, parseCSV, findPhoneColumn,
     scrub, scrubAsync, makeIndexes, safeCSVValue, datasetFreshness,
     validateDatabase, inspectDataset
   };
