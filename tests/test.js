@@ -7,6 +7,12 @@ async function main() {
   assert.equal(C.normalizePhone("+1 (202) 555-0100"), "2025550100");
   assert.equal(C.normalizePhone("123"), null);
   assert.equal(C.normalizePhone("0005550100"), null);
+  assert.equal(C.safeCSVValue("normal text"), "normal text");
+  assert.equal(C.safeCSVValue("=1+1"), "'=1+1");
+  assert.equal(C.safeCSVValue("  @SUM(A1:A2)"), "'  @SUM(A1:A2)");
+  assert.equal(C.safeCSVValue("+12025550100"), "'+12025550100");
+  assert.equal(C.safeCSVValue("-10"), "'-10");
+
 
   const parsed = C.parseCSV(
     'phone,name\r\n2025550100,"Smith, John"\r\n2025550101,Alice\r\n'
@@ -86,6 +92,7 @@ async function main() {
     50000
   );
 
+  console.log("PASS: CSV spreadsheet formula-injection protection");
   console.log("PASS: phone normalization");
   console.log("PASS: quoted CSV parsing");
   console.log("PASS: improved phone-column detection");

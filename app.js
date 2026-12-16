@@ -120,6 +120,20 @@ $("lists").addEventListener("change", async e => {
   }
 });
 
+
+function downloadAudit(name, audit) {
+  const blob = new Blob([JSON.stringify(audit, null, 2)], {
+    type: "application/json"
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.className = "download";
+  a.textContent = `Download ${name}`;
+  $("downloads").appendChild(a);
+}
+
 function downloadCSV(name, rows, originalHeaders = []) {
   const extra = ["NORMALIZED_PHONE", "CHECK_STATUS", "MATCHED_LISTS"];
   const headers = [...new Set([
@@ -127,7 +141,8 @@ function downloadCSV(name, rows, originalHeaders = []) {
     ...rows.flatMap(r => Object.keys(r)),
     ...extra.filter(h => rows.some(r => Object.hasOwn(r, h)))
   ])];
-  const quote = value => `"${String(value ?? "").replace(/"/g, '""')}"`;
+  const quote = value =>
+    `"${DNCCore.safeCSVValue(value).replace(/"/g, '""')}"`;
   const content = [
     headers.map(quote).join(","),
     ...rows.map(row => headers.map(h => quote(row[h])).join(","))
@@ -233,6 +248,38 @@ $("run").addEventListener("click", async () => {
     downloadCSV(`${prefix}_REVIEW_REQUIRED.csv`, result.review, headers);
     downloadCSV(`${prefix}_DUPLICATES.csv`, result.duplicates, headers);
     downloadCSV(`${prefix}_FULL_REPORT.csv`, result.fullReport, headers);
+
+    const audit = {
+      application: "US Bulk DNC Checker",
+      reportVersion: 1,
+      screeningTimeUTC: new Date().toISOString(),
+      client,
+      input: {
+        fileName: $("leads").files[0]?.name || "unknown",
+        rows: leadData.records.length,
+        phoneColumn: column
+      },
+      datasets: lists.map(item => ({
+        fileName: item.name,
+        client: item.client || client,
+        phoneColumn: item.column,
+        rows: item.rows.length
+      })),
+      results: {
+        total: result.fullReport.length,
+        matches: result.match.length,
+        noMatchInLoadedLists: result.noMatch.length,
+        reviewRequired: result.review.length,
+        duplicates: result.duplicates.length
+      },
+      elapsedMilliseconds: elapsed,
+      interpretation:
+        "This report documents matching against locally loaded datasets only. " +
+        "It is not proof of access to or a successful check against the complete " +
+        "FTC National Do Not Call Registry, state registries, or any other source. " +
+        "NO_MATCH_IN_LOADED_LISTS is not legal clearance to call."
+    };
+    downloadAudit(`${prefix}_SCREENING_AUDIT.json`, audit);
 
     $("status").textContent =
       `Completed ${result.fullReport.length.toLocaleString()} rows in ${elapsed} ms. ` +

@@ -27,3 +27,10 @@ node --check core.js
 node --check app.js
 node tests/test.js
 ```
+
+## Part 03 report safeguards
+
+- CSV exports neutralize cells beginning with spreadsheet formula characters.
+- Each screening run provides a JSON audit summary with timestamp, client, input filename, selected phone column, dataset names, row counts, and aggregate outcomes.
+- The audit summary does not contain lead phone numbers.
+- Audit records describe only the local datasets used; they do not certify complete federal or state registry coverage or legal permission to call.

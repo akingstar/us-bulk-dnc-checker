@@ -70,6 +70,13 @@
     return bestScore >= 35 ? best : null;
   }
 
+
+  // Neutralize spreadsheet formulas in exported CSV cells.
+  function safeCSVValue(value) {
+    const text = String(value ?? "");
+    return /^[\s]*[=+\-@]/.test(text) ? "'" + text : text;
+  }
+
   function makeIndexes(lists) {
     return Object.entries(lists || {}).map(([key, data]) => {
       const numbers = new Set();
@@ -156,7 +163,7 @@
 
   const api = {
     normalizePhone, parseCSV, findPhoneColumn,
-    scrub, scrubAsync, makeIndexes
+    scrub, scrubAsync, makeIndexes, safeCSVValue
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.DNCCore = api;
