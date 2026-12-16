@@ -75,3 +75,10 @@ node tests/test.js
 - Quotes must begin at the start of a field; characters after a closing quote are rejected.
 - Properly quoted commas and multiline fields remain supported.
 - A malformed row rejects the entire CSV import rather than silently dropping or shifting values.
+
+## Part 09 client-name safeguards
+
+- Client names are trimmed and limited to 100 characters.
+- Empty names, reserved object-property names, and control characters are rejected.
+- Invalid client names cancel suppression dataset import.
+- Client labels are data identifiers only; they do not establish legal ownership, consent, or registry authorization.

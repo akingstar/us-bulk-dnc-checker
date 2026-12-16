@@ -9,6 +9,22 @@
     return digits;
   }
 
+  function validateClientName(value) {
+    const name = String(value ?? "").trim();
+    const forbidden = new Set(["__proto__", "prototype", "constructor"]);
+
+    if (!name)
+      return { valid: false, name: "", error: "Client name is required" };
+    if (name.length > 100)
+      return { valid: false, name, error: "Client name must be 100 characters or fewer" };
+    if (forbidden.has(name.toLowerCase()))
+      return { valid: false, name, error: "This client name is reserved" };
+    if (/[\u0000-\u001f\u007f]/.test(name))
+      return { valid: false, name, error: "Client name contains control characters" };
+
+    return { valid: true, name, error: "" };
+  }
+
   function parseCSV(input, maxRows = 1000000) {
     const limit = Number.isSafeInteger(maxRows) && maxRows > 0
       ? maxRows : 1000000;
@@ -400,7 +416,7 @@
   }
 
   const api = {
-    normalizePhone, parseCSV, findPhoneColumn,
+    normalizePhone, validateClientName, parseCSV, findPhoneColumn,
     scrub, scrubAsync, makeIndexes, safeCSVValue, datasetFreshness,
     validateDatabase, inspectDataset
   };

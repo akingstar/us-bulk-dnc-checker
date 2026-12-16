@@ -32,7 +32,13 @@ function saveDatabase() {
 }
 
 function clientName() {
-  return $("clientName").value.trim() || "Default";
+  const raw = $("clientName").value.trim() || "Default";
+  const checked = DNCCore.validateClientName(raw);
+  if (!checked.valid) {
+    $("listInfo").textContent = checked.error + ". Dataset import cancelled.";
+    return null;
+  }
+  return checked.name;
 }
 
 function refreshClients() {
@@ -100,6 +106,7 @@ $("leads").addEventListener("change", async e => {
 $("lists").addEventListener("change", async e => {
   listData = [];
   const client = clientName();
+  if (!client) return;
   $("listInfo").textContent = "Importing suppression datasets...";
   try {
     for (const file of e.target.files) {
@@ -262,7 +269,7 @@ $("run").addEventListener("click", async () => {
     return;
   }
 
-  const client = $("clientFilter").value || clientName();
+  const client = $("clientFilter").value || clientName() || "Default";
   const lists = database[client] || [];
   const progress = $("progress");
   const progressText = $("progressText");

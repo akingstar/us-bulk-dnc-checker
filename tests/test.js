@@ -7,6 +7,14 @@ async function main() {
   assert.equal(C.normalizePhone("+1 (202) 555-0100"), "2025550100");
   assert.equal(C.normalizePhone("123"), null);
   assert.equal(C.normalizePhone("0005550100"), null);
+  assert.equal(C.validateClientName("Client A").valid, true);
+  assert.equal(C.validateClientName("  Client A  ").name, "Client A");
+  assert.equal(C.validateClientName("__proto__").valid, false);
+  assert.equal(C.validateClientName("constructor").valid, false);
+  assert.equal(C.validateClientName("prototype").valid, false);
+  assert.equal(C.validateClientName("").valid, false);
+  assert.equal(C.validateClientName("x".repeat(101)).valid, false);
+  assert.equal(C.validateClientName("Client\nA").valid, false);
   assert.equal(C.safeCSVValue("normal text"), "normal text");
   assert.equal(C.safeCSVValue("=1+1"), "'=1+1");
   assert.equal(C.safeCSVValue("  @SUM(A1:A2)"), "'  @SUM(A1:A2)");
@@ -224,6 +232,7 @@ async function main() {
   console.log("PASS: CSV spreadsheet formula-injection protection");
   console.log("PASS: dataset provenance freshness states");
   console.log("PASS: incomplete dataset freshness requires review");
+  console.log("PASS: client-name validation and reserved-key rejection");
   console.log("PASS: phone normalization");
   console.log("PASS: quoted CSV parsing");
   console.log("PASS: strict CSV quotes, multiline fields and row widths");
