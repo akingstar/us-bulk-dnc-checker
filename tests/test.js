@@ -468,6 +468,35 @@ async function main() {
   assert.equal(boundedHistory.history[0].input.fileName, "file-20.csv");
   assert.equal(boundedHistory.history[99].input.fileName, "file-119.csv");
 
+
+  const snapshotLeads = {
+    headers: ["phone", "name"],
+    records: [{ phone: "2025550100", name: "Test Lead" }]
+  };
+  const snapshotLists = [{
+    name: "Suppression",
+    column: "phone",
+    rows: [{ phone: "2025550199" }]
+  }];
+  const capturedRun = C.createScreeningSnapshot(
+    snapshotLeads, "phone", "Client A", snapshotLists, "leads.csv"
+  );
+  assert.equal(capturedRun.valid, true);
+  assert.strictEqual(capturedRun.snapshot.records, snapshotLeads.records);
+  assert.strictEqual(capturedRun.snapshot.headers, snapshotLeads.headers);
+  assert.equal(capturedRun.snapshot.column, "phone");
+  assert.equal(capturedRun.snapshot.client, "Client A");
+  assert.equal(capturedRun.snapshot.fileName, "leads.csv");
+  assert.notStrictEqual(capturedRun.snapshot.lists, snapshotLists);
+  assert.strictEqual(capturedRun.snapshot.lists[0], snapshotLists[0]);
+  assert.equal(Object.isFrozen(capturedRun.snapshot), true);
+  assert.equal(Object.isFrozen(capturedRun.snapshot.lists), true);
+  assert.equal(C.createScreeningSnapshot(null, "phone", "Client A", [], "x.csv").valid, false);
+  assert.equal(C.createScreeningSnapshot(snapshotLeads, "", "Client A", [], "x.csv").valid, false);
+  assert.equal(C.createScreeningSnapshot(snapshotLeads, "phone", "", [], "x.csv").valid, false);
+  assert.equal(C.createScreeningSnapshot(snapshotLeads, "phone", "Client A", null, "x.csv").valid, false);
+
+  console.log("PASS: screening snapshot preserves the exact run inputs");
   console.log("PASS: validated audit history rejects unsafe fields and corrupt records");
   console.log("PASS: local audit history is bounded and excludes phone data");
   console.log("PASS: dataset quality counts and normalized duplicates");

@@ -141,3 +141,9 @@ node tests/test.js
 - Saving and exporting audit history repeat the validation step.
 - The newest 100 valid records are retained.
 - Unexpected fields such as lead phone numbers, imported rows, source notes, and arbitrary properties are excluded from sanitized history.
+
+## Part 17 screening input consistency
+
+- Each screening run captures its lead records, headers, filename, phone column, client, and selected dataset references before asynchronous processing begins.
+- Result CSVs and the screening audit use that captured run context rather than rereading the current lead-file selection after processing.
+- The snapshot does not copy or upload phone data; screening remains local in the browser.

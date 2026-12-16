@@ -556,18 +556,33 @@ $("run").addEventListener("click", async () => {
 
   const client = $("clientFilter").value || clientName() || "Default";
   const lists = database[client] || [];
+  const captured = DNCCore.createScreeningSnapshot(
+    leadData,
+    column,
+    client,
+    lists,
+    $("leads").files[0]?.name || "unknown"
+  );
+  if (!captured.valid) {
+    $("status").textContent = "Could not capture screening inputs. Please retry.";
+    return;
+  }
+  const snapshot = captured.snapshot;
+  const runRecords = snapshot.records;
+  const runHeaders = snapshot.headers;
+  const runFileName = snapshot.fileName;
   const progress = $("progress");
   const progressText = $("progressText");
   $("run").disabled = true;
   progress.value = 0;
-  progress.max = leadData.records.length;
+  progress.max = runRecords.length;
   progressText.textContent = "0%";
   $("status").textContent = `Screening client "${client}"...`;
 
   const started = performance.now();
   try {
     const result = await DNCCore.scrubAsync(
-      leadData.records, column, lists,
+      runRecords, column, lists,
       (done, total) => {
         progress.value = done;
         const percent = Math.round(done / total * 100);
@@ -577,13 +592,13 @@ $("run").addEventListener("click", async () => {
     );
     const elapsed = Math.round(performance.now() - started);
 
-    $("total").textContent = leadData.records.length.toLocaleString();
+    $("total").textContent = runRecords.length.toLocaleString();
     $("matched").textContent = result.match.length.toLocaleString();
     $("nomatch").textContent = result.noMatch.length.toLocaleString();
     $("review").textContent = result.review.length.toLocaleString();
 
     const prefix = client.replace(/[^a-z0-9_-]+/gi, "_");
-    const headers = leadData.headers;
+    const headers = runHeaders;
     downloadCSV(`${prefix}_DNC_MATCH.csv`, result.match, headers);
     downloadCSV(`${prefix}_NO_MATCH_IN_LOADED_LISTS.csv`, result.noMatch, headers);
     downloadCSV(`${prefix}_REVIEW_REQUIRED.csv`, result.review, headers);
@@ -596,8 +611,8 @@ $("run").addEventListener("click", async () => {
       screeningTimeUTC: new Date().toISOString(),
       client,
       input: {
-        fileName: $("leads").files[0]?.name || "unknown",
-        rows: leadData.records.length,
+        fileName: runFileName,
+        rows: runRecords.length,
         phoneColumn: column
       },
       datasets: lists.map(item => ({

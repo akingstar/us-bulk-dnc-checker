@@ -541,6 +541,37 @@
   }
 
 
+
+  function createScreeningSnapshot(leadData, column, client, lists, fileName) {
+    if (!leadData || typeof leadData !== "object" ||
+        !Array.isArray(leadData.records) ||
+        !Array.isArray(leadData.headers) ||
+        !leadData.records.length ||
+        typeof column !== "string" || !column.trim() ||
+        typeof client !== "string" || !client.trim() ||
+        !Array.isArray(lists) ||
+        typeof fileName !== "string") {
+      return {
+        valid: false,
+        errors: ["Screening inputs are incomplete or invalid"],
+        snapshot: null
+      };
+    }
+
+    return {
+      valid: true,
+      errors: [],
+      snapshot: Object.freeze({
+        records: leadData.records,
+        headers: leadData.headers,
+        column,
+        client,
+        lists: Object.freeze(lists.slice()),
+        fileName: fileName.slice(0, 255)
+      })
+    };
+  }
+
   function validateAuditHistory(history, maxEntries = 100) {
     if (!Array.isArray(history))
       return { valid: false, errors: ["Audit history must be an array"], history: [] };
@@ -760,7 +791,7 @@
   const api = {
     normalizePhone, validateClientName, upsertClientDatasets, removeClient, removeClientDataset, exportClientDatabase, restoreClientDatabase, parseCSV, findPhoneColumn,
     scrub, scrubAsync, makeIndexes, safeCSVValue, datasetFreshness,
-    validateDatabase, inspectDataset, summarizeAudit, appendAuditHistory, validateAuditHistory
+    validateDatabase, inspectDataset, summarizeAudit, appendAuditHistory, validateAuditHistory, createScreeningSnapshot
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.DNCCore = api;
